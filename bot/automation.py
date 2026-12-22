@@ -1522,13 +1522,25 @@ class RagnarokBot:
         done = set(str(x) for x in (st.get("done_ids") or []))
         start = int(st.get("current_index", -1)) + 1 if target_index is None else int(target_index)
         target = None
-        for step in range(len(accounts)):
-            idx = (start + step) % len(accounts)
+        # ไล่ไปข้างหน้าอย่างเดียวจนถึงบัญชีสุดท้ายใน accounts.txt — ห้ามวนกลับไปบัญชีแรก
+        for idx in range(max(0, start), len(accounts)):
             if accounts[idx].id not in done:
                 target = idx
                 break
         if target is None:
-            self.log.info("ทุกบัญชีใน accounts.txt เปลี่ยน Class 2 เสร็จแล้ว — ไม่สลับบัญชีต่อ")
+            self.log.info(
+                "ถึงบัญชีสุดท้ายแล้ว / ไม่มีบัญชีถัดไปที่ต้องทำ (accounts.txt มี %d บัญชี) -> ปิดเกมและหยุดบอท",
+                len(accounts),
+            )
+            self.running = False
+            self._switch_phase = None
+            self._login_target = None
+            self._save_state(switch_phase=None, class2_pending=False, last_screen="all_done")
+            try:
+                self.device.shell(f"am force-stop {self.cfg.package}", timeout=15)
+                self.log.info("ปิดเกม %s แล้ว", self.cfg.package)
+            except Exception as e:  # noqa: BLE001
+                self.log.warning("สั่งปิดเกมไม่สำเร็จ: %s", e)
             return False
         acc = accounts[target]
         self._login_target = acc
