@@ -1,0 +1,5 @@
+# Hail Hydra accounts ? one account per line: id,password
+# Lines starting with # are ignored. You may add a 3rd column for a note.
+# Examples (remove # and replace with real values):
+# myemail@example.com,my_password
+# other_id,other_pass,secondary account

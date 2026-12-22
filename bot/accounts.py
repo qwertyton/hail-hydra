@@ -19,10 +19,18 @@
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+
+def _app_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
+
+
+ROOT = _app_root()
 ACCOUNTS_TXT_PATH = ROOT / "accounts.txt"
 ACCOUNTS_PATH = ROOT / "accounts.json"  # ชื่อเดิม (json) — คงไว้เพื่อความเข้ากันได้
 

@@ -45,7 +45,7 @@
 
 ## Windows executable (release)
 
-Release asset `hail-hydra-windows-x64.zip` contains the `hail-hydra/` folder with `hail-hydra.exe`, required DLLs, `templates/`, `config.json`, `accounts.example.json`, `README.md` and `bot/ocr.ps1`. Extract the whole folder and run from inside it:
+Release asset `hail-hydra-windows-x64.zip` contains the `hail-hydra/` folder with `hail-hydra.exe`, **`Run-Hail-Hydra.bat` (double-click to start)**, required DLLs, `templates/`, `config.json`, `accounts.example.txt`, `accounts.example.json`, `README.md` and `bot/ocr.ps1`. Extract the whole folder, edit `accounts.txt` when prompted, then double-click `Run-Hail-Hydra.bat` for normal use; or run from inside it:
 
 ```powershell
 cd D:\project\hail-hydra\dist\hail-hydra
@@ -54,7 +54,7 @@ cd D:\project\hail-hydra\dist\hail-hydra
 .\hail-hydra.exe run --task quest
 ```
 
-- MuMu Player and the game are separate installations. Copy `accounts.example.json` to `accounts.txt` and fill in real accounts yourself; release files never include private accounts or `state.json`.
+- MuMu Player and the game are separate installations. Double-clicking `Run-Hail-Hydra.bat` creates `accounts.txt` from `accounts.example.txt` and opens Notepad so you can fill in real accounts; release files never include private accounts or `state.json`.
 - Edit `config.json` beside the executable (including `server_name` and `server_tabs`).
 
 Rebuild from the project folder:
@@ -62,8 +62,8 @@ Rebuild from the project folder:
 ```powershell
 python -m pip install -r requirements.txt pyinstaller
 python -m PyInstaller --noconfirm --clean --onedir --console --contents-directory . --name hail-hydra --add-data "bot/ocr.ps1;bot" bot.py
-Copy-Item config.json,accounts.example.json,README.md,requirements.txt dist\hail-hydra -Force
-Copy-Item templates dist\hail-hydra\templates -Recurse -Force
+Copy-Item config.json,accounts.example.json,accounts.example.txt,Run-Hail-Hydra.bat,README.md,requirements.txt dist\hail-hydra -Force
+Copy-Item templates dist\hail-hydra -Recurse -Force
 Compress-Archive -Path dist\hail-hydra -DestinationPath dist\hail-hydra-windows-x64.zip -Force
 ```
 
