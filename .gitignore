@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+screenshots/*
+!screenshots/.gitkeep
+logs/*
+!logs/.gitkeep
+accounts.json
+accounts.txt
+state.json
+
+build/
+dist/
+*.spec

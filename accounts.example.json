@@ -1,0 +1,16 @@
+{
+  "accounts": [
+    {
+      "name": "main",
+      "id": "your_id_or_email",
+      "password": "your_password",
+      "note": "บัญชีหลัก"
+    },
+    {
+      "name": "alt1",
+      "id": "your_id_or_email",
+      "password": "your_password",
+      "note": "ตัวสำรอง"
+    }
+  ]
+}

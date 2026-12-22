@@ -1,0 +1,22 @@
+{
+  "mumu_dir": "C:\\Program Files\\Netease\\MuMuPlayer",
+  "instance": 0,
+  "adb_port": null,
+  "package": "com.ggv.roworldsea.aos",
+  "server_name": "Stormy Knight",
+  "server_tabs": ["Prontera", "Morroc", "Geffen"],
+  "templates_dir": "templates",
+  "screenshots_dir": "screenshots",
+  "logs_dir": "logs",
+  "match_threshold": 0.82,
+  "delay_min": 0.25,
+  "delay_max": 0.6,
+  "sleep_scale": 0.4,
+  "check_interval": 0.3,
+  "stuck_timeout": 60.0,
+  "quest_click_point": [230, 285],
+  "quest_click_interval": 2.5,
+  "dialogue_skip_point": [1495, 40],
+  "screenshots_max_files": 200,
+  "screenshots_max_age_days": 7
+}
