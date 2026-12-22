@@ -198,12 +198,52 @@ class MumuDevice:
         self.shell("input keycombination 113 29; input keyevent 67")
 
     # ---------- apps / display ----------
+    def resolve_launcher_activity(self, package: str) -> str | None:
+        """หาชื่อ activity หลักของแพ็กเกจผ่าน cmd package / pm resolve-activity"""
+        for cmd in (
+            f"cmd package resolve-activity --brief -a android.intent.action.MAIN "
+            f"-c android.intent.category.LAUNCHER {package}",
+            f"pm resolve-activity --brief -a android.intent.action.MAIN "
+            f"-c android.intent.category.LAUNCHER {package}",
+        ):
+            try:
+                out = self.shell(cmd)
+            except DeviceError:
+                continue
+            for line in reversed(out.splitlines()):
+                line = line.strip()
+                if line.startswith(f"{package}/") and " " not in line:
+                    return line
+        return None
+
     def start_app(self, package: str | None = None) -> None:
         pkg = package or self.cfg.package
-        out = self.shell(f"monkey -p {pkg} -c android.intent.category.LAUNCHER 1")
-        low = out.lower()
-        if "no activities found" in low or "monkey aborted" in low:
-            raise DeviceError(f"เปิดแอป {pkg} ไม่ได้ — ตรวจว่าติดตั้งเกมใน MuMu instance นี้แล้วหรือยัง ({out})")
+        errors: list[str] = []
+        # 1) วิธีหลัก: am start -n <package/activity> (ทนกว่า monkey บน Android ใหม่ ๆ / MuMu บางเวอร์ชัน)
+        comp = self.resolve_launcher_activity(pkg)
+        if comp:
+            try:
+                out = self.shell(f"am start -n {comp}")
+                low = out.lower()
+                if "error:" not in low and "exception" not in low and "unable to resolve" not in low:
+                    return
+                errors.append(out)
+            except DeviceError as e:
+                errors.append(str(e))
+        # 2) fallback: monkey (เครื่องเดิมที่ใช้ได้)
+        try:
+            out = self.shell(f"monkey -p {pkg} -c android.intent.category.LAUNCHER 1")
+            low = out.lower()
+            if "no activities found" not in low and "monkey aborted" not in low:
+                return
+            errors.append(out)
+        except DeviceError as e:
+            errors.append(str(e))
+        detail = " | ".join(x.strip().replace("\n", " / ") for x in errors[-1:])[:500]
+        raise DeviceError(
+            f"เปิดแอป {pkg} ไม่ได้ — ตรวจว่าติดตั้งเกมใน MuMu instance นี้แล้วหรือยัง"
+            + (f" ({detail})" if detail else "")
+        )
 
     def list_packages(self, third_party: bool = True) -> list[str]:
         out = self.shell("pm list packages -3" if third_party else "pm list packages")
