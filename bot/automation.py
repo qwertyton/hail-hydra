@@ -172,6 +172,14 @@ VEHICLE_DISMOUNT_POINT = (1090, 555)                       # ปุ่ม "ก�
 GENERIC_BACK_ARROW_TEMPLATE = "generic_back_arrow"         # ลูกศรย้อนกลับมุมซ้ายบน (สำหรับหน้าที่ไม่มี handler เช่น Insert Card)
 INVENTORY_TITLE_TEMPLATE = "inventory_title"              # หัวข้อ "เป๋า" (ช่องเก็บของ) มุมซ้ายบน — ไว้ปิดหน้าด้วยปุ่มย้อนกลับ
 MAP_TITLE_TEMPLATE = "map_title"                          # หัวข้อ "แผนที่" (แผนที่โลก) มุมซ้ายบน — ไว้ปิดหน้าด้วยปุ่มย้อนกลับ
+# หน้าเควส: ปิดการติดตามเฉพาะเควส "แนวทางการเล่น" (อยู่ใต้แท็บ "การเดินทาง") เท่านั้น
+#   quest_page_title   = หัวข้อ "เควส" มุมซ้ายบนของหน้าเควส
+#   quest_howto_label  = ข้อความ "แนวทางการเล่น" ในรายการเควส (แท็บการเดินทาง)
+#   quest_track_on     = ไอคอนตาเขียว (ยังเปิดติดตามอยู่) -> คลิกเพื่อปิดเป็นตาแดง
+QUEST_PAGE_TITLE_TEMPLATE = "quest_page_title"
+QUEST_HOWTO_LABEL_TEMPLATE = "quest_howto_label"
+QUEST_TRACK_ON_TEMPLATE = "quest_track_on"
+QUEST_TRAVEL_TAB_POINT = (143, 132)                       # แท็บ "การเดินทาง" ฝั่งซ้ายของหน้าเควส
 # เควส "[การเดินทาง]วันอันแสนธรรมดา - ภาคต้น" ขั้น "เอาชนะทหาร (0/1) ลองขัดขืนดู":
 # ต้องเปิดกระเป๋า -> แท็บ Gear -> แตะธนู "เคปซิโบว์" -> กด "แทนที่" เพื่อสวม -> ปิดกระเป๋า -> กดปุ่มสกิลเอง (ไม่ใช้ auto battle)
 RESIST_SOLDIER_QUEST_TEMPLATE = "quest_resist_soldier"        # ข้อความ "ลองขัดขืนดู" บนแผงเควส (white_text)
@@ -348,6 +356,10 @@ class RagnarokBot:
         self._portrait_warned = False
         self._trial_marked_for = None
         self._jigsaw_step = 0
+        self._quest_howto_tab_clicked = False   # หน้าเควส: กดแท็บ "การเดินทาง" ไปแล้วหรือยัง
+        self._quest_howto_row_selected = False  # หน้าเควส: คลิกเลือกแถว "แนวทางการเล่น" แล้วหรือยัง
+        self._quest_howto_clicks = 0            # หน้าเควส: จำนวนครั้งที่กดปิดตาที่แผงรายละเอียด
+        self._quest_howto_guard_until = 0.0     # กันคลิกซ้ำระหว่างหน้าจอเปลี่ยนสถานะ
         self._forge_done = False
         self._wish_step = 0
         self._wish_x10_used = False
@@ -870,6 +882,68 @@ class RagnarokBot:
                 self.sleep_human(0.8, 1.4)
                 return True
         return False
+
+    def handle_quest_howto_tracking(self, screen) -> bool:
+        """หน้าเควส: ปิดการติดตามเฉพาะเควส "แนวทางการเล่น" (ใต้แท็บ "การเดินทาง")
+        - ดูเฉพาะรายการที่มองเห็นบนจอปัจจุบัน (ไม่เลื่อน/ไม่สไวป์หา)
+        - เลือกแถว "แนวทางการเล่น" -> ไปกดไอคอนตาเขียวที่แผงรายละเอียด (มุมขวาบน) เพื่อปิดเป็นตาแดง
+        - ไม่แตะเควสแถวอื่น (เช่น [ไกด์]...)"""
+        if self._find(screen, QUEST_PAGE_TITLE_TEMPLATE) is None:
+            self._quest_howto_tab_clicked = False
+            self._quest_howto_row_selected = False
+            self._quest_howto_clicks = 0
+            self._quest_howto_guard_until = 0.0
+            return False
+        now = time.time()
+        if now < self._quest_howto_guard_until:
+            return True
+        label = self._find(screen, QUEST_HOWTO_LABEL_TEMPLATE)
+        if label is None:
+            # ไม่เห็นข้อความในแท็บปัจจุบัน -> ถ้ายังไม่เคยสลับ ให้กดแท็บ "การเดินทาง" หนึ่งครั้ง
+            if not self._quest_howto_tab_clicked:
+                self._quest_howto_tab_clicked = True
+                self.log.info("หน้าเควส: เปิดแท็บ 'การเดินทาง' เพื่อหาเควส 'แนวทางการเล่น' ที่มองเห็น")
+                self.tap_at(QUEST_TRAVEL_TAB_POINT[0], QUEST_TRAVEL_TAB_POINT[1], "เปิดแท็บการเดินทาง")
+                self.sleep_human(0.8, 1.4)
+                return True
+            return False
+        if not self.vision.exists(QUEST_TRACK_ON_TEMPLATE):
+            return False
+        h, w = screen.shape[:2]
+        # ตรวจไอคอนตาเขียวในแถวเดียวกับข้อความ "แนวทางการเล่น" (อยู่ทางขวาของข้อความ)
+        # ถ้าเป็นตาแดงอยู่แล้ว = ปิดการติดตามไว้แล้ว -> ไม่ต้องทำอะไร
+        x1 = max(0, label.x + label.w - 12)
+        y1 = max(0, label.y - 24)
+        x2 = min(w, label.x + label.w + 220)
+        y2 = min(h, label.y + label.h + 24)
+        if x2 <= x1 or y2 <= y1:
+            return False
+        row_eyes = self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(x1, y1, x2, y2))
+        if not row_eyes:
+            return False
+        if not self._quest_howto_row_selected:
+            # ต้องคลิกเลือกแถวก่อน เพื่อให้แผงรายละเอียดด้านขวาแสดงเควส "แนวทางการเล่น"
+            self._quest_howto_row_selected = True
+            self.log.info("เจอเควส 'แนวทางการเล่น' ที่ยังเปิดติดตาม (ตาเขียว) -> เลือกแถวเพื่อปิดที่แผงรายละเอียด")
+            self.tap(label)
+            self._quest_howto_guard_until = time.time() + 1.0
+            self.sleep_human(0.8, 1.4)
+            return True
+        # คลิกไอคอนตาเขียวที่มุมขวาบนของแผงรายละเอียด (สำหรับเควสที่เลือกอยู่)
+        dx1, dy1 = 1420, 100
+        dx2, dy2 = min(w, 1570), min(h, 230)
+        detail_eyes = self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(dx1, dy1, dx2, dy2))
+        if not detail_eyes:
+            return False
+        if self._quest_howto_clicks >= 2:
+            return False
+        self._quest_howto_clicks += 1
+        eye = min(detail_eyes, key=lambda m: m.center[0])
+        self.log.info("กดปิดการติดตามเควส 'แนวทางการเล่น' ที่ไอคอนตาแผงรายละเอียด (คลิก %d/2)", self._quest_howto_clicks)
+        self.tap(eye)
+        self._quest_howto_guard_until = time.time() + 1.8
+        self.sleep_human(0.8, 1.4)
+        return True
 
     def handle_jigsaw(self, screen) -> bool:
         """เกมจิ๊กซอว์ (หน้าหนังสือ 'เกมจิ๊กซอว์'): ลากสลับช่อง 1<->9 แล้ว 2<->8 ตามลำดับ แล้วปิดหนังสือถ้ายังเปิดอยู่"""
@@ -2090,6 +2164,10 @@ class RagnarokBot:
             if self.handle_board_confirm(screen):
                 continue
 
+            # 1.3) หน้าเควส: ถ้าเห็นเควส "แนวทางการเล่น" (แท็บการเดินทาง) ที่ยังเปิดติดตามอยู่ -> ปิดการติดตาม (ไม่เลื่อนหา)
+            if self.handle_quest_howto_tracking(screen):
+                continue
+
             # 1.5) สิ่งที่ต้องคลิกก่อนเสมอ (แตะเพื่อข้าม / รูปมือแนะนำ / ป็อปอัป) — เช็คก่อนกลุ่มที่เหลือและก่อนคลิกแผงเควส
             if self.handle_popups(screen):
                 continue
@@ -2210,6 +2288,7 @@ class RagnarokBot:
                     continue
                 if (
                     self.handle_popups(burst, quick=True)
+                    or self.handle_quest_howto_tracking(burst)
                     or self.handle_jigsaw(burst)
                     or self.handle_effect_select(burst)
                     or self.handle_photo_mode(burst)
