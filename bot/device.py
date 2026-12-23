@@ -17,6 +17,24 @@ from .config import Config
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
+# ข้อความ error ชั่วคราวจาก ADB/MuMu ที่ลองใหม่/ต่อ connection ใหม่แล้วมักหายเอง
+_TRANSIENT_ADB_ERRORS = (
+    "can't find service",       # เช่น cmd: Can't find service: input (system_server ยังไม่พร้อม/กำลังรีสตาร์ท)
+    "device offline",           # อุปกรณ์หลุดชั่วคราว
+    "device not found",
+    "error: closed",
+    "connection reset",
+    "broken pipe",
+    "protocol fault",
+    "no such device",
+    "cannot connect",
+)
+
+
+def is_transient_adb_error(message: str) -> bool:
+    low = message.lower()
+    return any(marker in low for marker in _TRANSIENT_ADB_ERRORS)
+
 
 class DeviceError(RuntimeError):
     """ติดต่อ MuMu/ADB ไม่ได้ หรือคำสั่งล้มเหลว"""
@@ -58,10 +76,32 @@ class MumuDevice:
         return self._text(self.cfg.manager_path, list(args), timeout=timeout)
 
     def adb(self, *args: str, timeout: float = 30, binary: bool = False) -> bytes:
-        if not self.serial:
-            self.connect()
-        out = self._run(self.cfg.adb_path, ["-s", self.serial, *args], timeout=timeout, binary=binary)
-        return out if binary else out
+        """รันคำสั่ง adb — ถ้าเจอ error ชั่วคราว (เช่น input service ยังไม่พร้อม/ADB หลุด) ให้ต่อใหม่แล้วลองซ้ำ"""
+        last_err: DeviceError | None = None
+        for attempt in range(3):
+            if not self.serial:
+                self.connect()
+            try:
+                return self._run(
+                    self.cfg.adb_path, ["-s", self.serial, *args], timeout=timeout, binary=binary
+                )
+            except DeviceError as e:
+                last_err = e
+                if attempt >= 2 or not is_transient_adb_error(str(e)):
+                    raise
+                time.sleep(0.6 * (attempt + 1))
+                self.reconnect(wait=5.0)
+        assert last_err is not None
+        raise last_err
+
+    def reconnect(self, wait: float = 5.0) -> bool:
+        """ต่อ ADB ใหม่หลังหลุดชั่วคราว (คืน True ถ้าต่อกลับได้)"""
+        self.serial = None
+        try:
+            self.connect(wait=wait)
+            return True
+        except DeviceError:
+            return False
 
     # ---------- MuMu / ADB connection ----------
     def instance_info(self) -> dict:
@@ -145,15 +185,25 @@ class MumuDevice:
                 if "connected" in out.lower():
                     self.serial = addr
                 devices = self.adb_devices()
-                if devices.get(addr) == "device":
+                state = devices.get(addr)
+                if state == "device":
                     self.serial = addr
                     return addr
-                # บางเวอร์ชันของ MuMu อาจโผล่เป็น emulator-XXXX แทน
-                for name, state in devices.items():
-                    if name.startswith("emulator-") and state == "device":
-                        self.serial = name
-                        return name
-                last_err = out
+                if state == "offline":
+                    # state ค้างเป็น offline -> ตัดทิ้งแล้ว connect ใหม่รอบหน้า
+                    try:
+                        self._text(self.cfg.adb_path, ["disconnect", addr], timeout=10)
+                    except DeviceError:
+                        pass
+                    self.serial = None
+                    last_err = f"{addr} offline"
+                else:
+                    # บางเวอร์ชันของ MuMu อาจโผล่เป็น emulator-XXXX แทน
+                    for name, st in devices.items():
+                        if name.startswith("emulator-") and st == "device":
+                            self.serial = name
+                            return name
+                    last_err = out
             except DeviceError as e:
                 last_err = str(e)
             if time.time() >= deadline:

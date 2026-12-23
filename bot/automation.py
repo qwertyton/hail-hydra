@@ -2519,8 +2519,43 @@ class RagnarokBot:
             raise ValueError(f"ไม่มี task '{task}' — มีให้เลือก: {', '.join(tasks)}")
         self.running = True
         log.info("เริ่ม task '%s' (กด Ctrl+C เพื่อหยุด)", task)
+        consecutive_failures = 0
+        last_fail_at = 0.0
         try:
-            tasks[task](max_cycles=max_cycles)
+            while self.running:
+                try:
+                    tasks[task](max_cycles=max_cycles)
+                    break
+                except DeviceError as e:
+                    # ADB/MuMu หลุดชั่วคราว (เช่น input service ยังไม่พร้อม) -> ต่อใหม่แล้วเล่นต่อ ไม่ให้บอทตาย
+                    now = time.time()
+                    if now - last_fail_at > 60.0:
+                        consecutive_failures = 0
+                    last_fail_at = now
+                    consecutive_failures += 1
+                    log.warning(
+                        "ADB/MuMu มีปัญหา: %s -> กำลังเชื่อมต่อใหม่ (ครั้งที่ %d)",
+                        e,
+                        consecutive_failures,
+                    )
+                    time.sleep(1.0)
+                    if self.device.reconnect(wait=10.0):
+                        if consecutive_failures >= 5:
+                            raise DeviceError(
+                                f"ADB/MuMu ยังใช้ไม่ได้หลังลองซ้ำ {consecutive_failures} ครั้ง: {e}"
+                            ) from e
+                        log.info("เชื่อมต่อ ADB กลับมาแล้ว -> เล่นต่อ")
+                        continue
+                    log.warning("เชื่อมต่อ ADB ไม่ได้ -> ลองเปิด/รอ MuMu instance %s", self.cfg.instance)
+                    try:
+                        self.device.launch(wait=True, timeout=120)
+                        log.info("MuMu พร้อมแล้ว (ADB %s) -> เล่นต่อ", self.device.serial)
+                        continue
+                    except DeviceError as e2:
+                        log.error("เปิด/เชื่อมต่อ MuMu ไม่สำเร็จ: %s", e2)
+                        if consecutive_failures >= 5:
+                            raise DeviceError(f"เชื่อมต่อ MuMu/ADB ไม่ได้: {e2}") from e
+                        time.sleep(5.0)
         except KeyboardInterrupt:
             log.info("ได้รับ Ctrl+C — กำลังหยุด...")
         finally:
