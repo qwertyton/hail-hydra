@@ -376,7 +376,9 @@ class RagnarokBot:
         self._quest_guide_scrolls = 0           # แท็บไกด์: จำนวนครั้งที่เลื่อนรายการลงเพื่อดูเควสถัดไป
         self._quest_scroll_pending = False      # กำลังรอผลหลังสไวป์เลื่อนรายการ
         self._quest_scroll_fp = None            # ภาพรายการก่อนสไวป์ (ไว้เช็คว่าเลื่อนสุดหรือยัง)
+        self._quest_assigned_checked = False    # หน้าเควส: เช็ค [งานมอบหมาย] ในแท็บการเดินทางแล้วหรือยัง
         self._purple_tpl_cache: dict[str, np.ndarray | None] = {}
+        self._green_tpl_cache: dict[str, np.ndarray | None] = {}
         self._forge_done = False
         self._wish_step = 0
         self._wish_x10_used = False
@@ -977,8 +979,43 @@ class RagnarokBot:
             time.sleep(0.12)
         self._quest_guide_scrolls = 0
 
+    def _find_green_label(self, screen, name: str, region: tuple[int, int, int, int], threshold: float = 0.9) -> Match | None:
+        """หาแท็กตัวอักษรสีเขียว (เช่น [งานมอบหมาย]) ด้วยการ match บนมาสก์สีเขียว
+        ทนต่อพื้นหลังที่ต่างกัน (แผงเควสมืดบน HUD หรือการ์ดสีขาวในหน้าเควส)"""
+        if name not in self._green_tpl_cache:
+            path = self.vision.resolve(name)
+            raw = cv2.imread(str(path), cv2.IMREAD_COLOR) if path is not None else None
+            if raw is None:
+                self._green_tpl_cache[name] = None
+            else:
+                hsv = cv2.cvtColor(raw, cv2.COLOR_BGR2HSV)
+                hh, ss, vv = cv2.split(hsv)
+                mask = (((hh >= 45) & (hh <= 80) & (ss >= 60) & (vv >= 80)).astype(np.float32)) * 255.0
+                self._green_tpl_cache[name] = mask if float(mask.sum()) > 0 else None
+        tpl = self._green_tpl_cache[name]
+        if tpl is None:
+            return None
+        x1, y1, x2, y2 = region
+        h, w = screen.shape[:2]
+        x1, y1, x2, y2 = max(0, x1), max(0, y1), min(w, x2), min(h, y2)
+        if x2 <= x1 or y2 <= y1:
+            return None
+        crop = screen[y1:y2, x1:x2]
+        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+        hh, ss, vv = cv2.split(hsv)
+        smask = (((hh >= 45) & (hh <= 80) & (ss >= 60) & (vv >= 80)).astype(np.float32)) * 255.0
+        if smask.shape[0] < tpl.shape[0] or smask.shape[1] < tpl.shape[1]:
+            return None
+        res = cv2.matchTemplate(smask, tpl, cv2.TM_CCORR_NORMED)
+        res = np.nan_to_num(res, nan=0.0, posinf=0.0, neginf=0.0)
+        _, max_val, _, max_loc = cv2.minMaxLoc(res)
+        if float(max_val) < threshold:
+            return None
+        return Match(name, float(max_val), x1 + int(max_loc[0]), y1 + int(max_loc[1]), int(tpl.shape[1]), int(tpl.shape[0]))
+
     def handle_quest_guide_tracking(self, screen) -> bool:
         """หน้าเควส: ปิดการติดตามเควสแนวทางเล่น/ไกด์
+        - แท็บ "การเดินทาง": ถ้ามี [งานมอบหมาย] ให้คลิกเลือกแถวนั้นก่อนเป็นอันดับแรก
         - แท็บ "การเดินทาง": ปิดเฉพาะเควส "แนวทางการเล่น" (เฉพาะที่มองเห็น)
         - แท็บ "ไกด์": ปิดเควส [ไกด์] ทุกแถวที่ยังเป็นตาเขียว (คลิกเลือกแถว -> กดตาที่แผงรายละเอียด)
           ถ้ามีหลายรายการจะเลื่อนรายการลงเพื่อดูแถวถัดไปจนสุด (ไม่แตะเควสอื่นในแท็บการเดินทาง)"""
@@ -993,6 +1030,7 @@ class RagnarokBot:
             self._quest_guide_scrolls = 0
             self._quest_scroll_pending = False
             self._quest_scroll_fp = None
+            self._quest_assigned_checked = False
             return False
         now = time.time()
         if now < self._quest_guard_until:
@@ -1048,6 +1086,31 @@ class RagnarokBot:
                 self._quest_detail_misses = 0
             self._quest_guard_until = time.time() + 0.4
             return True
+        if not self._quest_assigned_checked:
+            if travel_active:
+                # แท็บ "การเดินทาง": ถ้ามีแท็ก [งานมอบหมาย] ในรายการ ให้คลิกเลือกแถวนั้นก่อนเป็นอันดับแรก
+                self._quest_assigned_checked = True
+                assigned = self._find_green_label(
+                    screen,
+                    QUEST_BOARD_ASSIGNED_LABEL_TEMPLATE,
+                    (250, 90, 800, min(h, 890)),
+                )
+                if assigned is not None:
+                    self.log.info("เจอ [งานมอบหมาย] ในแท็บเควส -> คลิกเลือกงานมอบหมายก่อน")
+                    self.tap(assigned)
+                    self._quest_guard_until = time.time() + 1.2
+                    self.sleep_human(0.8, 1.4)
+                    return True
+            elif guide_active:
+                # เปิดหน้าเควสมาแท็บไกด์ -> ไปแท็บการเดินทางก่อนเพื่อเช็ค [งานมอบหมาย]
+                self._quest_pending_detail = False
+                self._quest_detail_misses = 0
+                self.tap_at(
+                    QUEST_TRAVEL_TAB_POINT[0], QUEST_TRAVEL_TAB_POINT[1], "เปิดแท็บการเดินทาง"
+                )
+                self._quest_guard_until = time.time() + 1.0
+                self.sleep_human(0.8, 1.4)
+                return True
         if travel_active:
             label = self._find(screen, QUEST_HOWTO_LABEL_TEMPLATE)
             # (แท็บการเดินทาง) ไม่เลื่อนหา: ปิดเฉพาะแถว "แนวทางการเล่น" ที่มองเห็น
