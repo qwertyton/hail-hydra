@@ -312,6 +312,7 @@ class RagnarokBot:
         self.cfg = cfg
         self.popup_templates = list(POPUP_TEMPLATES)
         self.running = False
+        self._stop_requested = False
         self.log = log
         self._dialogue_skips = 0
         self._stats_clicks = 0
@@ -465,7 +466,19 @@ class RagnarokBot:
         hi = (self.cfg.delay_max if hi is None else hi) * scale
         if hi <= 0 and lo <= 0:
             return
-        time.sleep(random.uniform(min(lo, hi), max(lo, hi)))
+        total = max(0.0, random.uniform(min(lo, hi), max(lo, hi)))
+        deadline = time.time() + total
+        # นอนเป็นช่วงสั้นๆ เพื่อให้ request_stop() (ปุ่มหยุดใน GUI) หยุดได้ภายใน ~0.1 วินาที
+        while not self._stop_requested:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                return
+            time.sleep(min(0.1, remaining))
+
+    def request_stop(self) -> None:
+        """ขอให้บอทหยุดจากภายนอก (ปุ่มหยุดใน GUI) — ลูปจะจบภายในไม่กี่วินาที"""
+        self._stop_requested = True
+        self.running = False
 
     def tap(self, match: Match) -> None:
         if not self._can_act_on_game():
@@ -2580,8 +2593,11 @@ class RagnarokBot:
         tasks = {"quest": self.task_quest, "farm": self.task_farm}
         if task not in tasks:
             raise ValueError(f"ไม่มี task '{task}' — มีให้เลือก: {', '.join(tasks)}")
+        if self._stop_requested:
+            log.info("ได้รับคำสั่งหยุดก่อนเริ่ม — ไม่เริ่มทำงาน")
+            return
         self.running = True
-        log.info("เริ่ม task '%s' (กด Ctrl+C เพื่อหยุด)", task)
+        log.info("เริ่ม task '%s' (กด Ctrl+C หรือปุ่มหยุดใน GUI เพื่อหยุด)", task)
         consecutive_failures = 0
         last_fail_at = 0.0
         try:

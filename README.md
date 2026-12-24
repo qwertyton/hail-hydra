@@ -46,27 +46,44 @@
 
 ## Windows executable (release)
 
-Release asset `hail-hydra-windows-x64.zip` contains the `hail-hydra/` folder with `hail-hydra.exe`, **`Run-Hail-Hydra.bat` (double-click to start)**, required DLLs, `templates/`, `config.json`, `accounts.example.txt`, `accounts.example.json`, `README.md` and `bot/ocr.ps1`. Extract the whole folder, edit `accounts.txt` when prompted, then double-click `Run-Hail-Hydra.bat` for normal use; or run from inside it:
+Release asset `hail-hydra-windows-x64.zip` contains the `hail-hydra/` folder with `hail-hydra-gui.exe`, `hail-hydra.exe`, **`Run-Hail-Hydra.bat` (double-click to start)**, required DLLs, `templates/`, `config.json`, `accounts.example.txt`, `accounts.example.json`, `README.md` and `bot/ocr.ps1`. Extract the whole folder, edit `accounts.txt` when prompted, then double-click `Run-Hail-Hydra.bat` for normal use (it opens the GUI window `hail-hydra-gui.exe`); or run from inside it:
 
 ```powershell
 cd D:\project\hail-hydra\dist\hail-hydra
-.\hail-hydra.exe info
+.\hail-hydra-gui.exe        # เปิดหน้าต่าง GUI
+.\hail-hydra.exe info       # CLI เดิม (สำหรับผู้ที่ถนัดคำสั่ง)
 .\hail-hydra.exe shot
 .\hail-hydra.exe run --task quest
 ```
 
-- MuMu Player and the game are separate installations. Double-clicking `Run-Hail-Hydra.bat` creates `accounts.txt` from `accounts.example.txt` and opens Notepad so you can fill in real accounts; release files never include private accounts or `state.json`.
-- Edit `config.json` beside the executable (including `server_name` and `server_tabs`).
+- MuMu Player and the game are separate installations. Double-clicking `Run-Hail-Hydra.bat` creates `accounts.txt` from `accounts.example.txt` and opens Notepad on first run only; release files never include private accounts or `state.json`. After that it launches the GUI (if `hail-hydra-gui.exe` is missing it falls back to the old console mode).
+- ในโปรเจกต์ (ที่ไม่มี `hail-hydra-gui.exe` วางไว้) `Run-Hail-Hydra.bat` จะหา `gui.py` แล้วเปิดด้วย `pythonw gui.py` แทน — ใช้ข้อมูลจริงในโปรเจกต์ได้เลย ไม่ต้องคัดลอกไป `dist`
+- แก้ `config.json`/`accounts.txt` ผ่านแท็บ **ตั้งค่า** และ **บัญชี** ใน GUI ได้ (หรือแก้ไฟล์ข้าง exe ตรงๆ ก็ได้) — การบันทึกจาก GUI เป็นแบบ atomic (เขียนไฟล์ชั่วคราวแล้วแทนที่ไฟล์เดิม)
 
 Rebuild from the project folder:
 
 ```powershell
 python -m pip install -r requirements.txt pyinstaller
-python -m PyInstaller --noconfirm --clean --onedir --console --contents-directory . --name hail-hydra --add-data "bot/ocr.ps1;bot" bot.py
+python -m PyInstaller --noconfirm --clean --onedir --console --contents-directory . --name hail-hydra --icon assets\icon_hz.ico --add-data "bot/ocr.ps1;bot" bot.py
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name hail-hydra-gui --icon assets\icon_hz.ico --add-data "bot/ocr.ps1;bot" --add-data "assets;assets" --hidden-import PIL._tkinter_finder --workpath build\gui gui.py
+Copy-Item dist\hail-hydra-gui.exe dist\hail-hydra\ -Force
 Copy-Item config.json,accounts.example.json,accounts.example.txt,Run-Hail-Hydra.bat,README.md,requirements.txt dist\hail-hydra -Force
-Copy-Item templates dist\hail-hydra -Recurse -Force
+Copy-Item templates,assets dist\hail-hydra -Recurse -Force
+Copy-Item dist\hail-hydra-gui.exe . -Force   # ใช้เองจาก root โปรเจกต์ (แชร์ accounts/config/state เดียวกัน)
 Compress-Archive -Path dist\hail-hydra -DestinationPath dist\hail-hydra-windows-x64.zip -Force
 ```
+
+## GUI สำหรับผู้ใช้ทั่วไป (`gui.py` / `hail-hydra-gui.exe`)
+
+เปิดด้วย `python gui.py` หรือดับเบิลคลิก `Run-Hail-Hydra.bat` (ใช้ `hail-hydra-gui.exe`) — ไม่ต้องพิมพ์คำสั่ง หน้าต่างเดียวมี 4 แท็บ:
+
+- **หน้าหลัก** — ปุ่ม ▶ เริ่มบอท / ■ หยุด (หยุดภายในไม่กี่วินาที), เลือกรันต่อเนื่องหรือระบุจำนวนรอบ (task `quest` เท่านั้น), การ์ดสถานะบัญชีปัจจุบัน/ความคืบหน้า (`state.json`)/ขั้นตอนล่าสุด/เวลาที่รัน
+- **บัญชี** — ตาราง `accounts.txt` (ซ่อนรหัสผ่าน): เพิ่ม/แก้ไข/ลบ/เลื่อนลำดับ (ลำดับ = ลำดับ login), บันทึกเป็น `id,pass,note`, เปิดใน Notepad แล้วกดโหลดใหม่; แก้ไขได้เมื่อบอทหยุด
+- **ตั้งค่า** — แก้ค่าใน `config.json` (MuMu instance, ADB port, server, ความเร็ว ฯลฯ) พร้อมตรวจสอบค่า บันทึกแล้วมีผลเมื่อเริ่มบอทรอบถัดไป
+- **เครื่องมือ** — ตรวจสอบระบบ, เปิด MuMu, เปิดเกม, แคปหน้าจอ (+ ตัวอย่างภาพ), เปิด/ล้างโฟลเดอร์ `screenshots`, รีเซ็ต `state.json`, สลับบัญชี manual (ใช้ได้เมื่อบอทหยุด)
+- **แถบ Log ล่าสุด** ด้านล่างเห็นทุกแท็บ (ยังเขียนไฟล์ `logs/bot_YYYYMMDD.log` เหมือนเดิม)
+
+รันชุดทดสอบ (ไม่ต้องใช้ MuMu): `python -m unittest discover -s tests -v`
 
 ## ความต้องการของระบบ
 
@@ -81,6 +98,10 @@ Compress-Archive -Path dist\hail-hydra -DestinationPath dist\hail-hydra-windows-
 ---
 
 ## เริ่มใช้งานเร็ว
+
+วิธีง่ายสุด (GUI): ดับเบิลคลิก **`hail-hydra-gui.exe`** (หรือ **`Run-Hail-Hydra.bat`**) ที่โฟลเดอร์โปรเจกต์ — ใช้ `accounts.txt` / `config.json` / `state.json` / `logs/` ของโปรเจกต์เองโดยตรง ไม่ต้องใช้ชุดใน `dist` • ถ้าไม่มี exe จะเปิด `pythonw gui.py` ให้อัตโนมัติ (หรือรัน `python gui.py` เอง)
+
+หรือใช้ CLI เดิม:
 
 ```powershell
 cd D:\project\hail-hydra
@@ -277,15 +298,18 @@ id,pass
 ```
 ragnarok-bot/
 ├─ bot.py                 # CLI ทั้งหมด
+├─ gui.py                 # GUI (Tkinter) สำหรับผู้ใช้ทั่วไป
+├─ assets/                # logo (icon_hz.jpg ต้นฉบับ, icon_hz.png สำหรับ GUI, icon_hz.ico สำหรับ exe)
 ├─ config.json            # ตั้งค่า MuMu / เกม / พิกัดเควส
 ├─ requirements.txt
 ├─ accounts.example.json  # ตัวอย่างไฟล์บัญชี (คัดลอกเป็น accounts.json)
+├─ tests/                 # unittest (accounts/config/stop/GUI flow ด้วย bot จำลอง)
 ├─ bot/
-│  ├─ config.py           # โหลด config + หา adb.exe / MuMuManager.exe
+│  ├─ config.py           # โหลด/บันทึก config + หา adb.exe / MuMuManager.exe
 │  ├─ device.py           # คุย ADB: connect, screenshot, tap, swipe, key, start app ฯลฯ
 │  ├─ vision.py           # template matching + white_text mode + annotate
-│  ├─ automation.py       # logic บอท: task_quest, task_farm, tap, handle_popups
-│  └─ accounts.py         # โหลด/ตรวจสอบ accounts.json
+│  ├─ automation.py       # logic บอท: task_quest, task_farm, tap, handle_popups (รองรับ request_stop)
+│  └─ accounts.py         # โหลด/บันทึก/ตรวจสอบ accounts.txt / accounts.json
 ├─ templates/             # template รูปภาพ + sidecar .json ของแต่ละตัว
 ├─ screenshots/           # ภาพแคป/ภาพ debug (ไม่เก็บใน git)
 └─ logs/                  # log การทำงาน (ไม่เก็บใน git)

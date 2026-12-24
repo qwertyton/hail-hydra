@@ -7,6 +7,8 @@ logs/*
 accounts.json
 accounts.txt
 state.json
+/hail-hydra-gui.exe
+/hail-hydra.exe
 
 build/
 dist/

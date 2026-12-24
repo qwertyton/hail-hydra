@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -80,6 +83,45 @@ class Config:
         data = json.loads(p.read_text(encoding="utf-8"))
         known = set(cls.__dataclass_fields__)
         return cls(**{k: v for k, v in data.items() if k in known})
+
+    def save(self, path: Path | None = None) -> Path:
+        """บันทึกค่าลง config.json (คง key อื่นที่มีอยู่ในไฟล์เดิมไว้) แบบ atomic"""
+        p = Path(path) if path else CONFIG_PATH
+        data: dict = {}
+        if p.exists():
+            try:
+                loaded = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    data = loaded
+            except (json.JSONDecodeError, OSError):
+                data = {}
+        for key in self.__dataclass_fields__:
+            data[key] = getattr(self, key)
+        content = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(prefix=".config_", suffix=".tmp", dir=str(p.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(content)
+            last_err: OSError | None = None
+            for attempt in range(5):
+                try:
+                    os.replace(tmp_name, p)
+                    last_err = None
+                    break
+                except PermissionError as e:
+                    last_err = e
+                    time.sleep(0.1 * (attempt + 1))
+            if last_err is not None:
+                raise last_err
+        finally:
+            if os.path.exists(tmp_name):
+                try:
+                    os.unlink(tmp_name)
+                except OSError:
+                    pass
+        return p
 
     @property
     def mumu_path(self) -> Path:
