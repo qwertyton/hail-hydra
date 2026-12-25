@@ -61,6 +61,11 @@ ALWAYS_CLICK_TEMPLATES = [
     # เพราะต้อง "เข้าได้ครั้งเดียวต่อบัญชี" (ถ้าเคยเข้าแล้วให้กดย้อนกลับออก ไม่ใช่คลิกซ้ำทุกครั้งที่เจอ)
 ]
 
+# ถ้า template เดิม match ที่เดิมซ้ำเกินจำนวนนี้ทั้งที่หน้าจอไม่เปลี่ยน -> ถือว่าจับผิด (false positive)
+# แล้วข้าม template นั้นเพื่อไปทำงานอื่นต่อ (เช่น กลับไปคลิกแผงเควส) กันบอทวนคลิกจุดเดิมไม่จบ
+POPUP_REPEAT_LIMIT = 3
+POPUP_REPEAT_RADIUS = 12
+
 # Template ที่ถือว่าเป็นป็อปอัป/ปุ่มที่ต้องกดปิดหรือกดยืนยัน (เรียงตามความสำคัญ)
 POPUP_TEMPLATES = [
     "item_use_btn",  # ปุ่ม "ใช้" สีน้ำเงินในป็อปอัปไอเทมที่เด้งขึ้นมา -> กดใช้ทันที (ต้องมาก่อนปุ่ม X)
@@ -322,6 +327,10 @@ class RagnarokBot:
         self._brave_proceed_pressed = False  # เคยกด "ดำเนินการ" ใน Brave Trials (ใช้กัน auto ตอนปุ่มยังเป็นสถานะเริ่ม)
         self._brave_proceed_guard_until = 0.0  # กันกดปุ่มซ้ายซ้ำทันทีหลังกด "ดำเนินการ"
         self._brave_cancel_state_seen = False  # เคยเห็นปุ่มซ้าย "ยกเลิก" แล้ว (ไว้จับตอนปุ่ม reset เมื่อเปลี่ยนด่าน)
+        self._popup_repeat_name: str | None = None
+        self._popup_repeat_pos: tuple[int, int] | None = None
+        self._popup_repeat_count = 0
+        self._popup_repeat_warned = False
         self._auto_tap_ready_at = 0.0
         self._board_activity_tries = 0
         self._board_activity_clicked_at = 0.0
@@ -558,6 +567,18 @@ class RagnarokBot:
         self.sleep_human(0.8, 1.4)
         return ok
 
+    def _reset_popup_repeat(self) -> None:
+        self._popup_repeat_name = None
+        self._popup_repeat_pos = None
+        self._popup_repeat_count = 0
+        self._popup_repeat_warned = False
+
+    def _same_popup_spot(self, name: str, m: Match) -> bool:
+        if self._popup_repeat_name != name or self._popup_repeat_pos is None:
+            return False
+        px, py = self._popup_repeat_pos
+        return abs(m.x - px) <= POPUP_REPEAT_RADIUS and abs(m.y - py) <= POPUP_REPEAT_RADIUS
+
     def handle_popups(self, screen=None, extra=(), quick: bool = False) -> Match | None:
         """ถ้าเจอ template ที่ต้องคลิก (เช่น แตะเพื่อข้าม/ป็อปอัป) ให้คลิกแล้วคืน Match (ไม่เจอคืน None)
         quick=True = เช็คเฉพาะปุ่มข้าม/ป็อปอัปที่พบบ่อย (ข้ามกลุ่มรูปมือสอนที่ค่อนข้างช้า) ใช้ในลูป burst"""
@@ -605,8 +626,40 @@ class RagnarokBot:
             names = (*ALWAYS_CLICK_TEMPLATES, *extra, *self.popup_templates)
         if blocked_proceed:
             names = tuple(n for n in names if n not in PROCEED_BTN_TEMPLATES)
-        m = self.find_any(screen, names)
+        m = None
+        remaining = list(names)
+        while remaining:
+            cand = self.find_any(screen, remaining)
+            if cand is None:
+                break
+            if self._same_popup_spot(cand.name, cand):
+                self._popup_repeat_count += 1
+            else:
+                self._popup_repeat_name = cand.name
+                self._popup_repeat_pos = (cand.x, cand.y)
+                self._popup_repeat_count = 1
+                self._popup_repeat_warned = False
+            if self._popup_repeat_count > POPUP_REPEAT_LIMIT:
+                if not self._popup_repeat_warned:
+                    self._popup_repeat_warned = True
+                    self.log.warning(
+                        "template '%s' ตรงจุดเดิมซ้ำ %d ครั้งแต่หน้าจอไม่เปลี่ยน -> ข้าม (น่าจะจับภาพผิด)",
+                        cand.name,
+                        POPUP_REPEAT_LIMIT,
+                    )
+                remaining = [n for n in remaining if n != cand.name]
+                continue
+            m = cand
+            break
         if m is None:
+            if self._popup_repeat_count > POPUP_REPEAT_LIMIT and self._popup_repeat_name:
+                # ยังเห็น template เดิมค้างอยู่ไหม? ถ้าหายไป/ย้ายที่แล้วค่อยล้างสถานะ suppression
+                name = self._popup_repeat_name
+                still = self.vision.find(screen, name) if self.vision.exists(name) else None
+                if still is None or not self._same_popup_spot(name, still):
+                    self._reset_popup_repeat()
+            else:
+                self._reset_popup_repeat()
             return None
         if m.name == "tutorial_hand_newquest":
             # มือ "เปิดเควสใหม่แล้ว" อาจโผล่ค้างอยู่หลังป็อปอัป/หน้าต่างบัง -> ถ้ามีป็อปอัปให้ปิดป็อปอัปก่อน
