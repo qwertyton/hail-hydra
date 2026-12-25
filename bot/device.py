@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from .config import Config
+from .imgio import imread
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -396,7 +397,7 @@ class MumuDevice:
             local = Path(tmp.name)
         try:
             self.adb("pull", remote, str(local), timeout=25)
-            img = cv2.imread(str(local), cv2.IMREAD_COLOR)
+            img = imread(local, cv2.IMREAD_COLOR)
         finally:
             local.unlink(missing_ok=True)
         if img is None:

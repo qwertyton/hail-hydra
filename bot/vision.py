@@ -9,6 +9,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .imgio import imread
+
 
 @dataclass
 class Match:
@@ -105,7 +107,7 @@ class Vision:
                 mask_spread = 40
                 gray_match = False
 
-        raw = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+        raw = imread(path, cv2.IMREAD_UNCHANGED)
         if raw is None:
             raise ValueError(f"เปิดไฟล์ template ไม่ได้: {path}")
         if raw.ndim == 2:

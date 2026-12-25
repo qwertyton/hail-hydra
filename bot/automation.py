@@ -14,6 +14,7 @@ from . import state as bot_state
 from .accounts import load_accounts
 from .config import Config
 from .device import DeviceError, MumuDevice
+from .imgio import imread
 from .ocr import last_error as ocr_last_error
 from .ocr import normalize_text, ocr_lines
 from .vision import Match, Vision
@@ -973,7 +974,7 @@ class RagnarokBot:
         ทนต่อพื้นหลัง/ความสว่างที่เปลี่ยนไป และข้อความที่เลื่อนซ้าย-ขวา (marquee)"""
         if name not in self._purple_tpl_cache:
             path = self.vision.resolve(name)
-            raw = cv2.imread(str(path), cv2.IMREAD_UNCHANGED) if path is not None else None
+            raw = imread(path, cv2.IMREAD_UNCHANGED) if path is not None else None
             if raw is None or raw.ndim != 3 or raw.shape[2] < 4:
                 self._purple_tpl_cache[name] = None
             else:
@@ -1050,7 +1051,7 @@ class RagnarokBot:
         ทนต่อพื้นหลังที่ต่างกัน (แผงเควสมืดบน HUD หรือการ์ดสีขาวในหน้าเควส)"""
         if name not in self._green_tpl_cache:
             path = self.vision.resolve(name)
-            raw = cv2.imread(str(path), cv2.IMREAD_COLOR) if path is not None else None
+            raw = imread(path, cv2.IMREAD_COLOR) if path is not None else None
             if raw is None:
                 self._green_tpl_cache[name] = None
             else:

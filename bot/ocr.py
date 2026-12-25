@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-import cv2
+from .imgio import imwrite
 
 
 def _find_ocr_script() -> Path:
@@ -55,7 +55,7 @@ def ocr_lines(image, timeout: float = 10.0) -> list[dict]:
     fd, tmp_path = tempfile.mkstemp(prefix="ro_ocr_", suffix=".png")
     os.close(fd)
     try:
-        if not cv2.imwrite(tmp_path, image):
+        if not imwrite(tmp_path, image):
             _last_error = "เขียนภาพชั่วคราวไม่สำเร็จ"
             return []
         cp = subprocess.run(
