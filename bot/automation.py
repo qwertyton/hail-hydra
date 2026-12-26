@@ -164,6 +164,7 @@ BRAVE_TRIAL_CHALLENGE_TEMPLATE = "brave_trial_challenge"  # ปุ่ม "เร
 BRAVE_FIGHT_LABEL = "brave_fight_label"                   # ข้อความ "การต่อสู้" (white_text) บนปุ่มในสนามตอนยังไม่เริ่มไฟต์
 BRAVE_DEFEAT_EXIT_TEMPLATE = "brave_defeat_exit"          # ปุ่ม "ออก" หน้าจอ DEFEAT ของ Brave Trials
 BRAVE_VICTORY_EXIT_TEMPLATE = "brave_victory_exit"        # ปุ่ม "ออกจาก Dungeon" หน้าจอ VICTORY ของ Brave Trials
+DEATH_SAVEPOINT_TEMPLATE = "death_savepoint_btn"          # ข้อความ "กลับไปยังจุดบันทึก" บนหน้าจอตาย -> คลิกกลับจุดเซฟ
 PET_SLOT_EMPTY_TEMPLATE = "pet_slot_empty"                # เครื่องหมาย + ในช่องตำแหน่งที่ยังไม่มี Pet
 PET_LIST_ENTRY_POINT = (85, 225)                          # รายการ Pet ฝั่งซ้าย (แตะเพื่อส่งลงสนาม)
 # Dungeon ทดสอบสาย (Build Master): หน้า "[Dung บททดสอบสาย]" ต้องกดปุ่มโจมตีมุมขวาล่างเอง (คลิกแผงเควสไม่ทำให้สู้)
@@ -1573,6 +1574,16 @@ class RagnarokBot:
         time.sleep(0.5)
         return True
 
+    def handle_death_screen(self, screen) -> bool:
+        """หน้าจอตัวละครตาย -> กด 'กลับไปยังจุดบันทึก' เพื่อฟื้นคืนชีพที่จุดเซฟ"""
+        m = self._find(screen, DEATH_SAVEPOINT_TEMPLATE)
+        if m is None:
+            return False
+        self.log.info("ตัวละครตาย -> กด 'กลับไปยังจุดบันทึก'")
+        self.tap(m)
+        self.sleep_human(1.0, 1.6)
+        return True
+
     def handle_brave_trial(self, screen) -> bool:
         """Brave Trials: เริ่มด่าน -> ส่ง Pet ลงสนาม -> เริ่มท้าทาย (ตัวต่อสู้จะถูกจัดการโดย auto battle ในสนาม)"""
         # 1) หน้าจัดทีม Pet: ช่องตำแหน่งว่าง -> แตะรายการ Pet เพื่อส่งลงสนาม
@@ -2453,6 +2464,10 @@ class RagnarokBot:
                 self._on_class2_done()
                 continue
 
+            # 0.4) ตัวละครตาย -> กด "กลับไปยังจุดบันทึก" เพื่อฟื้นคืนชีพที่จุดเซฟ (มาก่อนสลับบัญชี/หน้าจออื่น)
+            if self.handle_death_screen(screen):
+                continue
+
             # 0.5) กำลังจะสลับบัญชี (goto_login) แต่ยังอยู่ในเกม -> ออกจากระบบผ่านเมนู ≡ -> ตั้งค่า -> กลับสู่หน้าล็อกอิน (ไม่ปิด/เปิดเกม)
             if self._switch_phase == "goto_login" and self.handle_return_to_login(screen):
                 continue
@@ -2592,7 +2607,8 @@ class RagnarokBot:
                 if not self._is_landscape(burst):
                     continue
                 if (
-                    self.handle_popups(burst, quick=True)
+                    self.handle_death_screen(burst)
+                    or self.handle_popups(burst, quick=True)
                     or self.handle_quest_guide_hud(burst)
                     or self.handle_quest_guide_tracking(burst)
                     or self.handle_jigsaw(burst)
@@ -2622,6 +2638,10 @@ class RagnarokBot:
 
             # 1) ปิดป็อปอัป/ของรางวัลก่อน
             if self.handle_popups(screen):
+                continue
+
+            # 1.5) ตัวละครตาย -> กลับไปยังจุดบันทึก
+            if self.handle_death_screen(screen):
                 continue
 
             # 2) เปิด Auto Battle ถ้ายังไม่เปิด
