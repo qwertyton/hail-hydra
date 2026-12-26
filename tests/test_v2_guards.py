@@ -14,6 +14,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from bot.automation import (  # noqa: E402
+    FORGE_SOURCE_POPUP_TEMPLATE,
+    FORGE_WISHLIST_BTN,
     ITEM_QUANTITY_CONFIRM_TEMPLATE,
     ITEM_QUANTITY_MAX_TEMPLATE,
     PHOTO_PREVIEW_CLOSE,
@@ -27,12 +29,16 @@ class _FakeDevice:
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.taps: list[tuple[int, int]] = []
+        self.keys: list[str] = []
 
     def foreground_package(self) -> str:
         return self.cfg.package
 
     def tap(self, x: int, y: int) -> None:
         self.taps.append((x, y))
+
+    def key(self, key: str) -> None:
+        self.keys.append(key)
 
 
 class _FakeVision:
@@ -98,6 +104,25 @@ class V2GuardTests(unittest.TestCase):
         bot, device = _make_bot({PHOTO_PREVIEW_CLOSE: close})
         self.assertFalse(bot.handle_photo_mode(self.screen))
         self.assertEqual(device.taps, [])
+
+    def test_forge_source_popup_is_closed_with_back(self) -> None:
+        popup = Match(FORGE_SOURCE_POPUP_TEMPLATE, 1.0, 380, 34, 86, 22)
+        bot, device = _make_bot(
+            {FORGE_SOURCE_POPUP_TEMPLATE: popup, FORGE_WISHLIST_BTN: None}
+        )
+        bot._forge_done = False
+        self.assertTrue(bot.handle_forge(self.screen))
+        self.assertEqual(device.keys, ["back"])
+
+    def test_forge_detected_from_wishlist_button_without_title(self) -> None:
+        wishlist = Match(FORGE_WISHLIST_BTN, 1.0, 834, 118, 86, 33)
+        bot, device = _make_bot(
+            {FORGE_SOURCE_POPUP_TEMPLATE: None, FORGE_WISHLIST_BTN: wishlist}
+        )
+        bot._forge_done = False
+        # title ไม่ match ระหว่างเปลี่ยนหน้า แต่ต้องยังรู้ว่าเป็นหน้า Forge และคลิก Wishlist (ไม่ไปคลิกแผงเควส)
+        self.assertTrue(bot.handle_forge(self.screen))
+        self.assertEqual(len(device.taps), 1)
 
 
 if __name__ == "__main__":

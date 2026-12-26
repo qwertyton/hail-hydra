@@ -278,6 +278,7 @@ JIGSAW_CLOSE_POINT = (919, 42)                  # ปุ่มกากบาท
 # หน้า Forge (เควส Build Master "Forge Gear 1 ชิ้น" — เปิดขึ้นเองหลังจบด่าน/เลเวลถึง):
 #   เปิด Wishlist -> เลือกการ์ดสกิลพิเศษแรก -> ปิด Wishlist -> กด Forge -> กด "แทนที่" -> กดย้อนกลับออกจากหน้า Forge
 FORGE_TITLE_TEMPLATE = "forge_title"                 # หัว "Forge" มุมซ้ายบน
+FORGE_SOURCE_POPUP_TEMPLATE = "forge_source_popup_title"  # หัวป็อปอัป "แหล่งที่มา" ที่เปิดค้างในหน้า Forge -> กด back ปิดก่อน
 FORGE_WISHLIST_BTN = "forge_wishlist_btn"            # ปุ่ม Wishlist (ยังไม่ได้เลือกสกิล)
 FORGE_WISHLIST_SELECTED = "forge_wishlist_selected"  # ไอคอนสกิลสีม่วงในช่อง Wishlist (เลือกแล้ว)
 FORGE_POPUP_TITLE = "forge_popup_title"              # หัวป็อปอัป Wishlist (ribbon สีส้ม)
@@ -1289,7 +1290,18 @@ class RagnarokBot:
 
     def handle_forge(self, screen) -> bool:
         """หน้า Forge: ทำตาม tutorial ให้ครบ (Wishlist -> เลือกการ์ดแรก -> ปิด -> Forge -> แทนที่ -> ย้อนกลับ)"""
-        if self._find(screen, FORGE_TITLE_TEMPLATE) is None:
+        # 0) ป็อปอัป "แหล่งที่มา" ที่เปิดค้างอยู่ (เช่น เผลอแตะปุ่มแหล่งที่มา) -> ปิดก่อน ไม่งั้นคลิกอื่นจะโดนบล็อกจนลูป
+        if self._find(screen, FORGE_SOURCE_POPUP_TEMPLATE) is not None:
+            self.log.info("Forge: เจอป็อปอัป 'แหล่งที่มา' ค้างอยู่ -> กดย้อนกลับเพื่อปิด")
+            if self._can_act_on_game():
+                self.device.key("back")
+            self.sleep_human(0.8, 1.4)
+            return True
+        # ตรวจหน้า Forge จากหัวข้อหรือปุ่ม Wishlist (ระหว่างเปลี่ยนหน้าหัวข้ออาจยังไม่ขึ้น)
+        if (
+            self._find(screen, FORGE_TITLE_TEMPLATE) is None
+            and self._find(screen, FORGE_WISHLIST_BTN) is None
+        ):
             self._forge_done = False
             return False
         # 1) ป็อปอัป Wishlist
