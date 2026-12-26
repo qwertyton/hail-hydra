@@ -278,7 +278,6 @@ JIGSAW_CLOSE_POINT = (919, 42)                  # ปุ่มกากบาท
 # หน้า Forge (เควส Build Master "Forge Gear 1 ชิ้น" — เปิดขึ้นเองหลังจบด่าน/เลเวลถึง):
 #   เปิด Wishlist -> เลือกการ์ดสกิลพิเศษแรก -> ปิด Wishlist -> กด Forge -> กด "แทนที่" -> กดย้อนกลับออกจากหน้า Forge
 FORGE_TITLE_TEMPLATE = "forge_title"                 # หัว "Forge" มุมซ้ายบน
-FORGE_SOURCE_POPUP_TEMPLATE = "forge_source_popup_title"  # หัวป็อปอัป "แหล่งที่มา" ที่เปิดค้างในหน้า Forge -> กด back ปิดก่อน
 FORGE_WISHLIST_BTN = "forge_wishlist_btn"            # ปุ่ม Wishlist (ยังไม่ได้เลือกสกิล)
 FORGE_WISHLIST_SELECTED = "forge_wishlist_selected"  # ไอคอนสกิลสีม่วงในช่อง Wishlist (เลือกแล้ว)
 FORGE_POPUP_TITLE = "forge_popup_title"              # หัวป็อปอัป Wishlist (ribbon สีส้ม)
@@ -570,14 +569,12 @@ class RagnarokBot:
             return ok
         if not self._item_qty_maxed:
             mx = self._find(screen, ITEM_QUANTITY_MAX_TEMPLATE)
-            if mx is None:
-                # ปุ่มยืนยันสีน้ำเงินสไตล์เดียวกันในหน้าอื่น (เช่น ปุ่ม "ใส่การ์ด") -> ไม่ใช่ป็อปอัปเลือกจำนวน
-                return None
-            self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กด MAX")
-            self.tap(mx)
-            self._item_qty_maxed = True
-            self.sleep_human(0.5, 0.9)
-            return mx
+            if mx is not None:
+                self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กด MAX")
+                self.tap(mx)
+                self._item_qty_maxed = True
+                self.sleep_human(0.5, 0.9)
+                return mx
         self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กดยืนยัน")
         self.tap(ok)
         self._item_qty_maxed = False
@@ -1290,18 +1287,7 @@ class RagnarokBot:
 
     def handle_forge(self, screen) -> bool:
         """หน้า Forge: ทำตาม tutorial ให้ครบ (Wishlist -> เลือกการ์ดแรก -> ปิด -> Forge -> แทนที่ -> ย้อนกลับ)"""
-        # 0) ป็อปอัป "แหล่งที่มา" ที่เปิดค้างอยู่ (เช่น เผลอแตะปุ่มแหล่งที่มา) -> ปิดก่อน ไม่งั้นคลิกอื่นจะโดนบล็อกจนลูป
-        if self._find(screen, FORGE_SOURCE_POPUP_TEMPLATE) is not None:
-            self.log.info("Forge: เจอป็อปอัป 'แหล่งที่มา' ค้างอยู่ -> กดย้อนกลับเพื่อปิด")
-            if self._can_act_on_game():
-                self.device.key("back")
-            self.sleep_human(0.8, 1.4)
-            return True
-        # ตรวจหน้า Forge จากหัวข้อหรือปุ่ม Wishlist (ระหว่างเปลี่ยนหน้าหัวข้ออาจยังไม่ขึ้น)
-        if (
-            self._find(screen, FORGE_TITLE_TEMPLATE) is None
-            and self._find(screen, FORGE_WISHLIST_BTN) is None
-        ):
+        if self._find(screen, FORGE_TITLE_TEMPLATE) is None:
             self._forge_done = False
             return False
         # 1) ป็อปอัป Wishlist
@@ -1471,8 +1457,7 @@ class RagnarokBot:
     def handle_photo_mode(self, screen) -> bool:
         """โหมดกล้องถ่ายรูป: กดชัตเตอร์ (รูปกล้องขวาล่าง) -> ปิดภาพตัวอย่าง (X) -> ย้อนกลับออกจากโหมดกล้อง"""
         # 1) หน้าภาพตัวอย่างหลังกดถ่าย -> ปิดด้วย X เพื่อกลับเข้าโหมดกล้อง
-        #    (ต้องเพิ่งกดชัตเตอร์ในรอบนี้เท่านั้น กัน template X ไป match ปุ่มปิดของหน้าอื่นเช่น Insert Card)
-        if self._photo_taken and self.vision.exists(PHOTO_PREVIEW_CLOSE):
+        if self.vision.exists(PHOTO_PREVIEW_CLOSE):
             m = self.vision.find(screen, PHOTO_PREVIEW_CLOSE)
             if m is not None:
                 self.log.info("โหมดกล้อง: ปิดภาพตัวอย่างหลังถ่ายรูป")
@@ -2392,17 +2377,7 @@ class RagnarokBot:
 
     def handle_class_choice(self, screen) -> bool:
         """เจอหน้าจอเลือกอาชีพ -> เลือกอาชีพที่ตั้งไว้ (คลาส 1 = นักธนู, คลาส 2 = นักดนตรี)"""
-        # 0) กล่อง "ยืนยัน" ที่ซ้อนอยู่บนหน้า title/เลือกตัวละคร/ล็อกอิน คือกล่องยืนยันออกจากระบบ ไม่ใช่ยืนยันเปลี่ยนคลาส
-        if (
-            self._find(screen, LOGOUT_CONFIRM_BTN_TEMPLATE) is not None
-            and (
-                self._find(screen, CHAR_CONTINUE_TEMPLATE) is not None
-                or self._find(screen, LOGIN_WINDOW_TEMPLATE) is not None
-                or self._find(screen, TITLE_TAP_TEMPLATE) is not None
-            )
-        ):
-            return False
-        # 0.1) กล่อง "ยืนยันเปลี่ยนคลาส" -> กดปุ่มยืนยัน (ก่อนปุ่ม X จะถูกจัดการเป็น popup_close)
+        # 0) กล่อง "ยืนยันเปลี่ยนคลาส" -> กดปุ่มยืนยัน (ก่อนปุ่ม X จะถูกจัดการเป็น popup_close)
         for name in CLASS_CONFIRM_TEMPLATES:
             if not self.vision.exists(name):
                 continue
