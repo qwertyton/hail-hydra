@@ -36,7 +36,7 @@ class _FakeDevice:
         return self.serial
 
     def display_size(self):
-        return (1600, 900)
+        return (960, 540)
 
 
 _FAKE_BOTS: list = []

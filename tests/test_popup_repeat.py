@@ -72,8 +72,8 @@ def _make_bot(matches: dict[str, Match | None]):
 
 class PopupRepeatTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.screen = np.zeros((900, 1600, 3), dtype=np.uint8)
-        self.match = Match("tutorial_hand_skill_menu", 0.75, 954, 366, 94, 85)
+        self.screen = np.zeros((540, 960, 3), dtype=np.uint8)
+        self.match = Match("tutorial_hand_skill_menu", 0.75, 572, 220, 56, 51)
 
     def test_same_spot_match_is_suppressed_after_limit(self) -> None:
         bot, device, _vision = _make_bot({"tutorial_hand_skill_menu": self.match})
@@ -102,7 +102,7 @@ class PopupRepeatTests(unittest.TestCase):
         self.assertEqual(len(device.taps), POPUP_REPEAT_LIMIT + 1)
 
     def test_other_popup_is_still_clicked_while_one_is_suppressed(self) -> None:
-        close = Match("popup_close", 0.95, 1400, 60, 60, 60)
+        close = Match("popup_close", 0.95, 840, 36, 36, 36)
         bot, device, _vision = _make_bot(
             {"tutorial_hand_skill_menu": self.match, "popup_close": close}
         )

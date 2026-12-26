@@ -67,10 +67,10 @@ class Config:
     # ถ้าหน้าจอค้างไม่เปลี่ยนเลยนานเกิน N วินาที -> ปิด/เปิดเกมใหม่ (0 = ปิดฟีเจอร์)
     stuck_timeout: float = 60.0
     # จุดคลิกแผงเควสซ้ายบน (ไว้ auto เดินตามเควส) และระยะเวลารอก่อนคลิกซ้ำ
-    quest_click_point: list[int] = field(default_factory=lambda: [230, 285])
+    quest_click_point: list[int] = field(default_factory=lambda: [138, 171])
     quest_click_interval: float = 2.5
     # จุดคลิกข้อความ "แตะเพื่อข้าม" มุมขวาบน (ใช้ตอนเจอ Chevron บทสนทนา/คัตซีน)
-    dialogue_skip_point: list[int] = field(default_factory=lambda: [1495, 40])
+    dialogue_skip_point: list[int] = field(default_factory=lambda: [897, 24])
     # ลบภาพเก่าใน screenshots/ อัตโนมัติ: เก็บไฟล์ใหม่สุดไม่เกิน N ไฟล์ และลบไฟล์ที่เก่ากว่า D วัน (0 = ไม่จำกัด)
     screenshots_max_files: int = 200
     screenshots_max_age_days: int = 7

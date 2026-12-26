@@ -1,1 +1,1 @@
-{"mode": "white_text", "threshold": 0.7, "region": [600, 660, 1000, 800], "mask_min": 180, "mask_spread": 35}
+{"mode": "white_text", "threshold": 0.7, "region": [360, 396, 600, 480], "mask_min": 180, "mask_spread": 35}

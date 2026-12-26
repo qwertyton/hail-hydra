@@ -44,7 +44,7 @@ class UnicodePathTests(unittest.TestCase):
         shutil.copyfile(ROOT / "templates" / "auto_label_on.json", tpl_dir / "auto_label_on.json")
         vision = Vision(tpl_dir, 0.82)
         info = vision._load("auto_label_on")
-        self.assertEqual((info["w"], info["h"]), (58, 19))
+        self.assertEqual((info["w"], info["h"]), (35, 11))
         self.assertEqual(info["mode"], "white_text")
         self.assertIsNone(vision.find(np.zeros((200, 300, 3), dtype=np.uint8), "auto_label_on"))
 

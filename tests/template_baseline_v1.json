@@ -1,0 +1,755 @@
+{
+  "default_threshold": 0.82,
+  "templates": {
+    "account_switch_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "attack_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.7
+    },
+    "auto_label_off": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.6
+    },
+    "auto_label_on": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.6
+    },
+    "auto_target_all": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "board_confirm_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "board_quest_activity": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "board_refresh": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "board_start_button": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "board_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "brave_cancel_label": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.65
+    },
+    "brave_defeat_exit": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "brave_fight_label": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.7
+    },
+    "brave_trial_challenge": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "brave_trial_start": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "brave_trial_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "brave_victory_exit": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "build_dungeon_test": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "build_plan_play": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "camera_mode_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "char_continue_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "char_create_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "char_select_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "char_start_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "choice_aiello_yes": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "choice_ask_eden": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "choice_bard_confirm": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "choice_ready": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "class_bard_badge": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "class_confirm_yes": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "class_option_archer": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.93
+    },
+    "class_t1_accept": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "class_t1_archer": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.95
+    },
+    "class_t1_archer_selected": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.9
+    },
+    "class_t2_bard": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "death_savepoint_btn": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.7
+    },
+    "dialogue_next": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "dungeon_test_quest": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "effect_confirm_disabled": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.96
+    },
+    "effect_confirm_enabled": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.96
+    },
+    "effect_confirm_label": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.7
+    },
+    "forge_popup_checked": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "forge_popup_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "forge_result_replace": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "forge_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "forge_wishlist_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "forge_wishlist_selected": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "generic_back_arrow": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.75
+    },
+    "growth_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "interact_pill": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.7
+    },
+    "inventory_bow_equipped": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "inventory_bow_kepchi": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "inventory_equip_replace": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "inventory_open_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.72
+    },
+    "inventory_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "item_quantity_confirm_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "item_quantity_max_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "item_use_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "jigsaw_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "jigsaw_title_left": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.7
+    },
+    "loading_start_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "login_window_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "logout_confirm_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "map_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "menu_open_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "menu_pet_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "menu_settings_btn": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.65
+    },
+    "mount_confirm_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_detail_upgrade_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_overview_tab_active": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_pray_tab": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "pet_slot_empty": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_upgrade_preview_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_upgrade_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "pet_upgrade_title2": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "photo_preview_close": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "photo_shutter_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "popup_close": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "popup_event_close": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "popup_x_red": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "proceed_btn": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.6
+    },
+    "proceed_btn_alt": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.65
+    },
+    "promo_popup_close": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "quest_board_assigned_label": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.9
+    },
+    "quest_guide_tab_active": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.92
+    },
+    "quest_howto_label": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quest_hud_guide_label": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.985
+    },
+    "quest_hud_howto_label": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.985
+    },
+    "quest_page_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quest_resist_soldier": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.68
+    },
+    "quest_track_on": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quest_tracker_text": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.52
+    },
+    "quest_travel_tab_active": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_bard_assassin_buff": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_bard_idun": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_blitz_beat": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "quiz_falcon": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "quiz_t2_adl_hunter": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_t2_alchemist": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_t2_double_strafe": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "quiz_vultures_eye": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "server_select_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "server_stormy_knight": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.55
+    },
+    "settings_back_login_row": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "settings_title": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.6
+    },
+    "shop_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "skill_apply_all": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.88
+    },
+    "skill_confirm": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "skill_menu_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "skill_plus": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "skill_t1_plus": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "stats_apply_all": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.88
+    },
+    "stats_checkbox_off": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.88
+    },
+    "stats_checkbox_on": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.88
+    },
+    "stats_screen_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tap_to_skip": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.65
+    },
+    "tap_to_skip2": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "title_account_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "title_banner_discord": {
+      "has_sidecar": false,
+      "mode": "rgb",
+      "threshold": 0.82
+    },
+    "title_tap_text": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.55
+    },
+    "toast_cannot_now": {
+      "has_sidecar": true,
+      "mode": "white_text",
+      "threshold": 0.8
+    },
+    "trial_dungeon_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "trial_wave_dots": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tutorial_hand": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.75
+    },
+    "tutorial_hand2": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.72
+    },
+    "tutorial_hand_autopotion": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "tutorial_hand_brave_reward": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tutorial_hand_build": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "tutorial_hand_card": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.86
+    },
+    "tutorial_hand_equip": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.72
+    },
+    "tutorial_hand_forge_go": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tutorial_hand_function": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tutorial_hand_gear": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_hp": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_item": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_item2": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_menu": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "tutorial_hand_newquest": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "tutorial_hand_potion": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_quickslot": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "tutorial_hand_skill_menu": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.8
+    },
+    "tutorial_hand_sp": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.78
+    },
+    "wish_free_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wish_receive_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wish_result_claim": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wish_result_claim_x10": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wish_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wish_x10_btn": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    },
+    "wishlist_popup_title": {
+      "has_sidecar": true,
+      "mode": "rgb",
+      "threshold": 0.85
+    }
+  }
+}

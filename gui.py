@@ -38,6 +38,7 @@ ROOT = _app_root()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from bot import __version__  # noqa: E402
 from bot.accounts import (  # noqa: E402
     ACCOUNTS_TXT_PATH,
     Account,
@@ -749,7 +750,7 @@ class HailHydraApp:
             self.header_logo.pack(side="left", padx=(0, 12))
         brand = ttk.Frame(left)
         brand.pack(side="left", anchor="w")
-        ttk.Label(brand, text="Hail Hydra", font=(self.family, 17, "bold")).pack(anchor="w")
+        ttk.Label(brand, text=f"Hail Hydra v{__version__}", font=(self.family, 17, "bold")).pack(anchor="w")
         ttk.Label(
             brand,
             text="บอท Ragnarok: The New World บน MuMu Player • task: quest",

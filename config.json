@@ -14,9 +14,9 @@
   "sleep_scale": 0.4,
   "check_interval": 0.3,
   "stuck_timeout": 60.0,
-  "quest_click_point": [230, 285],
+  "quest_click_point": [138, 171],
   "quest_click_interval": 2.5,
-  "dialogue_skip_point": [1495, 40],
+  "dialogue_skip_point": [897, 24],
   "screenshots_max_files": 200,
   "screenshots_max_age_days": 7
 }

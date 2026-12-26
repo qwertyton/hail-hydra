@@ -62,8 +62,8 @@ def _make_bot(matches: dict[str, Match | None]):
 
 class DeathSavepointTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.screen = np.zeros((900, 1600, 3), dtype=np.uint8)
-        self.match = Match(DEATH_SAVEPOINT_TEMPLATE, 0.90, 1182, 817, 160, 28)
+        self.screen = np.zeros((540, 960, 3), dtype=np.uint8)
+        self.match = Match(DEATH_SAVEPOINT_TEMPLATE, 0.90, 709, 490, 96, 17)
 
     def test_clicks_savepoint_button_when_dead(self) -> None:
         bot, device, _vision = _make_bot({DEATH_SAVEPOINT_TEMPLATE: self.match})

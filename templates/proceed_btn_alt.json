@@ -1,1 +1,1 @@
-{"mode": "white_text", "threshold": 0.65, "region": [1380, 440, 1510, 490], "click_offset": [35, -22], "mask_min": 210, "mask_spread": 20}
+{"mode": "white_text", "threshold": 0.65, "region": [828, 264, 906, 294], "click_offset": [21, -13], "mask_min": 210, "mask_spread": 20}

@@ -21,6 +21,13 @@ from .vision import Match, Vision
 
 log = logging.getLogger("bot.automation")
 
+GAME_WIDTH = 960
+GAME_HEIGHT = 540
+
+
+class ResolutionError(RuntimeError):
+    """??????????????????????????????????? v2 ?????? (960x540)"""
+
 PROCEED_BTN_TEMPLATES = ("proceed_btn", "proceed_btn_alt")
 # หลังกด "ดำเนินการ" ใน Brave Trials ปุ่มซ้ายจะกลายเป็น "ยกเลิก" -> ห้ามกดซ้ำ (ไม่งั้นจะไปยกเลิก/หยุดสถานะที่กำลังทำงาน)
 BRAVE_CANCEL_LABEL_TEMPLATE = "brave_cancel_label"  # ข้อความ "ยกเลิก" บนปุ่มซ้าย (white_text)
@@ -65,7 +72,7 @@ ALWAYS_CLICK_TEMPLATES = [
 # ถ้า template เดิม match ที่เดิมซ้ำเกินจำนวนนี้ทั้งที่หน้าจอไม่เปลี่ยน -> ถือว่าจับผิด (false positive)
 # แล้วข้าม template นั้นเพื่อไปทำงานอื่นต่อ (เช่น กลับไปคลิกแผงเควส) กันบอทวนคลิกจุดเดิมไม่จบ
 POPUP_REPEAT_LIMIT = 3
-POPUP_REPEAT_RADIUS = 12
+POPUP_REPEAT_RADIUS = 7
 
 # Template ที่ถือว่าเป็นป็อปอัป/ปุ่มที่ต้องกดปิดหรือกดยืนยัน (เรียงตามความสำคัญ)
 POPUP_TEMPLATES = [
@@ -133,7 +140,7 @@ SKILL_PLUS_TEMPLATE = "skill_plus"          # ปุ่ม + ของสกิ�
 SKILL_T1_PLUS_TEMPLATE = "skill_t1_plus"    # ปุ่ม + ของสกิล T1 (Double Strafe ฯลฯ)
 SKILL_APPLY_ALL_TEMPLATE = "skill_apply_all"  # ปุ่ม "อัปแต้มทั้งหมด" ในหน้า T1
 SKILL_CONFIRM_TEMPLATE = "skill_confirm"
-SKILL_BACK_POINT = (65, 50)
+SKILL_BACK_POINT = (39, 30)
 # ปุ่ม "อัตโนมัติ" (auto battle) ข้างหน้าจอ + แผงตั้งค่าเป้าหมายมอนสเตอร์
 #   auto_label_off  = ข้อความ "อัตโนมัติ" (white_text) ตอนยังไม่เปิด -> คลิกปุ่มเพื่อเปิด
 #   auto_label_on   = ข้อความ "ยกเลิก" (white_text) ตอนเปิดอยู่ -> ห้ามคลิกซ้ำ
@@ -143,7 +150,7 @@ AUTO_BATTLE_OFF_LABEL = "auto_label_off"
 AUTO_BATTLE_ON_LABEL = "auto_label_on"
 AUTO_TARGET_ALL_TEMPLATE = "auto_target_all"
 # ปุ่มอัตโนมัติอยู่เหนือข้อความขึ้นไปประมาณ 24px
-AUTO_BUTTON_LABEL_DY = -24
+AUTO_BUTTON_LABEL_DY = -14
 # ข้อความ "รายการเป้าหมาย" บนแผงเควสซ้ายบน (white_text) — ใช้เช็คว่าตอนนี้มีเควสให้ทำอยู่หรือไม่
 # ถ้ามีเควสอยู่ บอทจะไม่แตะปุ่มอัตโนมัติเลย (ปล่อยให้คลิกแผงเควสเพื่อเดิน/สู้ตามเควสแทน)
 QUEST_TRACKER_TEMPLATE = "quest_tracker_text"
@@ -166,16 +173,16 @@ BRAVE_DEFEAT_EXIT_TEMPLATE = "brave_defeat_exit"          # ปุ่ม "ออ
 BRAVE_VICTORY_EXIT_TEMPLATE = "brave_victory_exit"        # ปุ่ม "ออกจาก Dungeon" หน้าจอ VICTORY ของ Brave Trials
 DEATH_SAVEPOINT_TEMPLATE = "death_savepoint_btn"          # ข้อความ "กลับไปยังจุดบันทึก" บนหน้าจอตาย -> คลิกกลับจุดเซฟ
 PET_SLOT_EMPTY_TEMPLATE = "pet_slot_empty"                # เครื่องหมาย + ในช่องตำแหน่งที่ยังไม่มี Pet
-PET_LIST_ENTRY_POINT = (85, 225)                          # รายการ Pet ฝั่งซ้าย (แตะเพื่อส่งลงสนาม)
+PET_LIST_ENTRY_POINT = (51, 135)                          # รายการ Pet ฝั่งซ้าย (แตะเพื่อส่งลงสนาม)
 # Dungeon ทดสอบสาย (Build Master): หน้า "[Dung บททดสอบสาย]" ต้องกดปุ่มโจมตีมุมขวาล่างเอง (คลิกแผงเควสไม่ทำให้สู้)
 # ใช้ข้อความบรรทัดภารกิจ "กำจัดมอนสเตอร์เวฟที่" เพราะหัวข้อ "[Dung บททดสอบสาย]" เลื่อน/ถูกมาสก์บังได้
 DUNGEON_TEST_QUEST_TEMPLATE = "dungeon_test_quest"        # ข้อความ "กำจัดมอนสเตอร์เวฟที่" บนแผงเควสซ้ายบน
 ATTACK_BTN_TEMPLATE = "attack_btn"                        # ปุ่มโจมตีปกติ (รูปดาบ) มุมขวาล่าง
-ATTACK_BTN_FALLBACK_POINT = (1113, 823)                   # ตำแหน่งจริงของปุ่มโจมตี (ถ้าหา template ไม่เจอ)
-BACK_ARROW_POINT = (65, 45)                               # ลูกศรย้อนกลับมุมซ้ายบน (ใช้กับหลายหน้า)
+ATTACK_BTN_FALLBACK_POINT = (668, 494)                   # ตำแหน่งจริงของปุ่มโจมตี (ถ้าหา template ไม่เจอ)
+BACK_ARROW_POINT = (39, 27)                               # ลูกศรย้อนกลับมุมซ้ายบน (ใช้กับหลายหน้า)
 # toast "ไม่สามารถดำเนินการในสถานะปัจจุบันได้" ตอนติดสถานะพาหนะ/เลื่อน (เควสบทกวีนิรันดร์ที่ Lutie) -> กดปุ่มกระโดด/ลงจากพาหนะ
 TOAST_CANNOT_NOW_TEMPLATE = "toast_cannot_now"
-VEHICLE_DISMOUNT_POINT = (1090, 555)                       # ปุ่ม "กระโดด"/ลงจากพาหนะ ข้างปุ่มโจมตี
+VEHICLE_DISMOUNT_POINT = (654, 333)                       # ปุ่ม "กระโดด"/ลงจากพาหนะ ข้างปุ่มโจมตี
 GENERIC_BACK_ARROW_TEMPLATE = "generic_back_arrow"         # ลูกศรย้อนกลับมุมซ้ายบน (สำหรับหน้าที่ไม่มี handler เช่น Insert Card)
 INVENTORY_TITLE_TEMPLATE = "inventory_title"              # หัวข้อ "เป๋า" (ช่องเก็บของ) มุมซ้ายบน — ไว้ปิดหน้าด้วยปุ่มย้อนกลับ
 MAP_TITLE_TEMPLATE = "map_title"                          # หัวข้อ "แผนที่" (แผนที่โลก) มุมซ้ายบน — ไว้ปิดหน้าด้วยปุ่มย้อนกลับ
@@ -193,9 +200,9 @@ QUEST_TRAVEL_TAB_ACTIVE_TEMPLATE = "quest_travel_tab_active"
 QUEST_GUIDE_TAB_ACTIVE_TEMPLATE = "quest_guide_tab_active"
 QUEST_HUD_GUIDE_LABEL_TEMPLATE = "quest_hud_guide_label"
 QUEST_HUD_HOWTO_LABEL_TEMPLATE = "quest_hud_howto_label"
-QUEST_OPEN_BTN_POINT = (45, 240)                         # ไอคอนเปิดหน้าเควสฝั่งซ้ายบน (ในหน้าเกม)
-QUEST_TRAVEL_TAB_POINT = (143, 132)                      # แท็บ "การเดินทาง" ฝั่งซ้ายของหน้าเควส
-QUEST_GUIDE_TAB_POINT = (118, 229)                       # แท็บ "ไกด์" ฝั่งซ้ายของหน้าเควส
+QUEST_OPEN_BTN_POINT = (27, 144)                         # ไอคอนเปิดหน้าเควสฝั่งซ้ายบน (ในหน้าเกม)
+QUEST_TRAVEL_TAB_POINT = (86, 79)                      # แท็บ "การเดินทาง" ฝั่งซ้ายของหน้าเควส
+QUEST_GUIDE_TAB_POINT = (71, 137)                       # แท็บ "ไกด์" ฝั่งซ้ายของหน้าเควส
 # เควส "[การเดินทาง]วันอันแสนธรรมดา - ภาคต้น" ขั้น "เอาชนะทหาร (0/1) ลองขัดขืนดู":
 # ต้องเปิดกระเป๋า -> แท็บ Gear -> แตะธนู "เคปซิโบว์" -> กด "แทนที่" เพื่อสวม -> ปิดกระเป๋า -> กดปุ่มสกิลเอง (ไม่ใช้ auto battle)
 RESIST_SOLDIER_QUEST_TEMPLATE = "quest_resist_soldier"        # ข้อความ "ลองขัดขืนดู" บนแผงเควส (white_text)
@@ -203,22 +210,22 @@ INVENTORY_OPEN_BTN_TEMPLATE = "inventory_open_btn"            # ไอคอน�
 INVENTORY_BOW_TEMPLATE = "inventory_bow_kepchi"               # ไอเทม "เคปซิโบว์" ในแท็บ Gear
 INVENTORY_EQUIP_REPLACE_TEMPLATE = "inventory_equip_replace"  # ปุ่ม "แทนที่" ในหน้ารายละเอียดไอเทม
 INVENTORY_BOW_EQUIPPED_TEMPLATE = "inventory_bow_equipped"    # ช่องอาวุธซ้ายที่สวมธนูอยู่แล้ว
-INVENTORY_GEAR_TAB_POINT = (1492, 270)                        # แท็บ "Gear" ด้านขวาของกระเป๋า
-INVENTORY_OPEN_FALLBACK_POINT = (1465, 240)                   # ปุ่มกระเป๋ามุมขวาบน (ถ้าหา template ไม่เจอ)
-RESIST_SKILL_BTN_POINT = (1447, 712)                          # ปุ่มสกิลใหญ่รูปธนูมุมขวาล่าง (กดใช้สกิลเอง)
+INVENTORY_GEAR_TAB_POINT = (895, 162)                        # แท็บ "Gear" ด้านขวาของกระเป๋า
+INVENTORY_OPEN_FALLBACK_POINT = (879, 144)                   # ปุ่มกระเป๋ามุมขวาบน (ถ้าหา template ไม่เจอ)
+RESIST_SKILL_BTN_POINT = (868, 427)                          # ปุ่มสกิลใหญ่รูปธนูมุมขวาล่าง (กดใช้สกิลเอง)
 # ป็อปอัป "เลือก 1 เอฟเฟกต์" (การ์ดเอฟเฟกต์อาชีพ + ปุ่มยืนยัน)
 #   effect_confirm_disabled = ปุ่มยืนยันสีเทา (ยังไม่ได้เลือกการ์ด) -> ต้องแตะการ์ดก่อน
 #   effect_confirm_enabled  = ปุ่มยืนยันสีน้ำเงิน (เลือกการ์ดแล้ว) -> แตะยืนยันได้เลย
 EFFECT_CONFIRM_DISABLED_TEMPLATE = "effect_confirm_disabled"
 EFFECT_CONFIRM_ENABLED_TEMPLATE = "effect_confirm_enabled"
 EFFECT_CONFIRM_LABEL_TEMPLATE = "effect_confirm_label"  # ข้อความ "ยืนยัน" บนปุ่ม (white_text) — ใช้ตรวจจับว่าหน้าเลือกเอฟเฟกต์เปิดอยู่แม้ปุ่มเป็นสีเทา
-EFFECT_CARD_POINT = (800, 430)
+EFFECT_CARD_POINT = (480, 258)
 # หน้าจอ "ข้อมูลตัวละคร > อัปแต้มคุณสมบัติ" (เควส [Class]อัปเกรด Stats)
 STATS_SCREEN_TEMPLATE = "stats_screen_title"
 STATS_CHECKBOX_OFF_TEMPLATE = "stats_checkbox_off"
 STATS_CHECKBOX_ON_TEMPLATE = "stats_checkbox_on"
 STATS_APPLY_TEMPLATE = "stats_apply_all"
-STATS_BACK_POINT = (65, 45)
+STATS_BACK_POINT = (39, 27)
 # ตัวเลือกในบทสนทนาที่เป็นปุ่มด้านขวา (ไม่มีปุ่มข้าม/ลูกศรให้กด) — เรียงตามลำดับที่อยากให้เลือก
 #   choice_ready = "พร้อมแล้ว" (ตอบรับไป Prontera ต่อ)
 DIALOGUE_CHOICE_TEMPLATES = [
@@ -238,22 +245,22 @@ CHAR_SELECT_TITLE_TEMPLATE = "char_select_title" # หัวข้อ "เลื
 CHAR_CONTINUE_TEMPLATE = "char_continue_btn"     # ปุ่ม "ผจญภัยต่อ"
 CHAR_CREATE_TITLE_TEMPLATE = "char_create_title" # หัวข้อ "สร้างตัวละคร" (บัญชีใหม่ที่ยังไม่มีตัวละคร)
 CHAR_START_TEMPLATE = "char_start_btn"           # ปุ่ม "เริ่มผจญภัย" หลังสร้างตัวละครเสร็จ
-TITLE_CENTER_POINT = (800, 660)                  # จุดแตะหน้า title เพื่อไปหน้าเลือกตัวละคร
+TITLE_CENTER_POINT = (480, 396)                  # จุดแตะหน้า title เพื่อไปหน้าเลือกตัวละคร
 # ตรวจว่าตัวละครเป็น Bard อยู่แล้วหรือไม่ (หน้า "ข้อมูลตัวละคร" -> ป้ายอาชีพมุมขวาบน)
-CHAR_INFO_OPEN_POINT = (80, 80)                  # รูปโปรไฟล์ตัวละครมุมซ้ายบน (ในเกม) -> เปิดหน้า "ข้อมูลตัวละคร"
+CHAR_INFO_OPEN_POINT = (48, 48)                  # รูปโปรไฟล์ตัวละครมุมซ้ายบน (ในเกม) -> เปิดหน้า "ข้อมูลตัวละคร"
 CLASS_BARD_BADGE_TEMPLATE = "class_bard_badge"   # ป้ายอาชีพ "Bard" ในหน้า "ข้อมูลตัวละคร"
 # เซิร์ฟเวอร์เป้าหมายอ่านจาก config.json (server_name / server_tabs) เช่น "Stormy Knight"
 # หน้า title: template ชื่อเซิร์ฟเวอร์ใช้เป็นทางลัดสำหรับค่าเริ่มต้น + OCR อ่านชื่อเซิร์ฟเวอร์จริงได้ทุกชื่อ
 SERVER_TITLE_TEMPLATE = "server_stormy_knight"   # ข้อความ "Stormy Knight" หน้า title (white_text, ทางลัดเมื่อ server_name เป็น Stormy Knight)
-SERVER_TITLE_OCR_CROP = (620, 500, 1050, 610)    # กรอบชื่อเซิร์ฟเวอร์กลางหน้าจอ title (1600x900) สำหรับ OCR
-SERVER_SWITCH_ICON_POINT = (922, 551)            # ปุ่มลูกศรสลับเซิร์ฟเวอร์ข้างชื่อเซิร์ฟเวอร์หน้า title (เปิดหน้าต่างเลือกเซิร์ฟเวอร์)
+SERVER_TITLE_OCR_CROP = (372, 300, 630, 366)    # กรอบชื่อเซิร์ฟเวอร์กลางหน้าจอ title (960x540) สำหรับ OCR
+SERVER_SWITCH_ICON_POINT = (553, 331)            # ปุ่มลูกศรสลับเซิร์ฟเวอร์ข้างชื่อเซิร์ฟเวอร์หน้า title (เปิดหน้าต่างเลือกเซิร์ฟเวอร์)
 SERVER_SELECT_TITLE_TEMPLATE = "server_select_title"  # หัวข้อ "เลือกเซิร์ฟเวอร์" ของหน้าต่างเลือกเซิร์ฟเวอร์
-SERVER_SELECT_CLOSE_POINT = (1443, 94)           # ปุ่ม X ปิดหน้าต่างเลือกเซิร์ฟเวอร์
-SERVER_SELECT_LIST_SWIPE = (900, 690, 900, 300, 500)  # ปัดรายการเซิร์ฟเวอร์ขึ้นเพื่อเลื่อนดูการ์ดแถวถัดไป
-SERVER_SELECT_LIST_SCROLL_TOP = (900, 300, 900, 700, 400)  # ปัดลงเพื่อเลื่อนรายการกลับด้านบนก่อนอ่าน OCR
+SERVER_SELECT_CLOSE_POINT = (866, 56)           # ปุ่ม X ปิดหน้าต่างเลือกเซิร์ฟเวอร์
+SERVER_SELECT_LIST_SWIPE = (540, 414, 540, 180, 500)  # ปัดรายการเซิร์ฟเวอร์ขึ้นเพื่อเลื่อนดูการ์ดแถวถัดไป
+SERVER_SELECT_LIST_SCROLL_TOP = (540, 180, 540, 420, 400)  # ปัดลงเพื่อเลื่อนรายการกลับด้านบนก่อนอ่าน OCR
 SERVER_SELECT_TAB_NAMES = ("Prontera", "Morroc", "Geffen")  # แท็บภาษาอังกฤษ (อ่านด้วย OCR ได้) — ตำแหน่งแท็บเลื่อนได้ตามจำนวนแท็บ
 # ปุ่มเปิดเมนู ≡ มุมขวาบนในเกม (template menu_open_btn) — ใช้เปิดเมนูเพื่อไปตั้งค่า -> กลับสู่หน้าล็อกอิน
-MENU_OPEN_BTN_FALLBACK_POINT = (1547, 237)
+MENU_OPEN_BTN_FALLBACK_POINT = (928, 142)
 MENU_SETTINGS_BTN_TEMPLATE = "menu_settings_btn"          # ปุ่ม "ตั้งค่า" มุมขวาล่างในแผงเมนู ≡
 SETTINGS_BACK_LOGIN_ROW_TEMPLATE = "settings_back_login_row"  # แถว "กลับสู่หน้าล็อกอิน" + ปุ่ม "ไป" ในหน้าตั้งค่า
 LOGOUT_CONFIRM_BTN_TEMPLATE = "logout_confirm_btn"        # ปุ่ม "ยืนยัน" ในกล่องยืนยันออกจากเกมกลับหน้าล็อกอิน
@@ -261,13 +268,13 @@ LOGOUT_CONFIRM_BTN_TEMPLATE = "logout_confirm_btn"        # ปุ่ม "ยื
 CAMERA_MODE_TITLE = "camera_mode_title"          # หัว "กล้อง" + ลูกศรย้อนกลับ มุมซ้ายบนของโหมดกล้อง
 PHOTO_SHUTTER_BTN = "photo_shutter_btn"          # ปุ่มชัตเตอร์ (รูปกล้อง) มุมขวาล่าง
 PHOTO_PREVIEW_CLOSE = "photo_preview_close"      # ปุ่ม X ปิดภาพตัวอย่างหลังถ่ายรูป
-CAMERA_BACK_POINT = (58, 46)                     # ลูกศรย้อนกลับออกจากโหมดกล้อง
+CAMERA_BACK_POINT = (35, 28)                     # ลูกศรย้อนกลับออกจากโหมดกล้อง
 # เกมจิ๊กซอว์ (เควส "ปะติดปะต่อคำสั่งรับสมัคร"): หน้าหนังสือเกมจิ๊กซอว์ -> ลากสลับช่อง 1<->9 แล้ว 2<->8 (ตัวต่อชุดนี้สุ่มแบบเดิมทุกครั้ง)
 JIGSAW_TITLE_TEMPLATE = "jigsaw_title"           # หัวข้อ "เกมจิ๊กซอว์" บนหน้าหนังสือ
 JIGSAW_TITLE_LEFT_TEMPLATE = "jigsaw_title_left" # เฉพาะคำว่า "เกม" ด้านซ้าย (ยังเห็นได้แม้มีป็อปอัป/ตัวละครบังหัวข้อด้านขวา)
-JIGSAW_SWAPS = [((866, 258), (1240, 636)), ((1052, 258), (1052, 636))]  # (ช่อง1 -> ช่อง9), (ช่อง2 -> ช่อง8)
+JIGSAW_SWAPS = [((520, 155), (744, 382)), ((631, 155), (631, 382))]  # (ช่อง1 -> ช่อง9), (ช่อง2 -> ช่อง8)
 JIGSAW_SWIPE_MS = 700
-JIGSAW_CLOSE_POINT = (1532, 70)                  # ปุ่มกากบาทชมพูมุมขวาบน (ปิดหนังสือ ถ้ายังไม่ปิดเองหลังแก้เสร็จ)
+JIGSAW_CLOSE_POINT = (919, 42)                  # ปุ่มกากบาทชมพูมุมขวาบน (ปิดหนังสือ ถ้ายังไม่ปิดเองหลังแก้เสร็จ)
 # หน้า Forge (เควส Build Master "Forge Gear 1 ชิ้น" — เปิดขึ้นเองหลังจบด่าน/เลเวลถึง):
 #   เปิด Wishlist -> เลือกการ์ดสกิลพิเศษแรก -> ปิด Wishlist -> กด Forge -> กด "แทนที่" -> กดย้อนกลับออกจากหน้า Forge
 FORGE_TITLE_TEMPLATE = "forge_title"                 # หัว "Forge" มุมซ้ายบน
@@ -276,11 +283,11 @@ FORGE_WISHLIST_SELECTED = "forge_wishlist_selected"  # ไอคอนสกิ�
 FORGE_POPUP_TITLE = "forge_popup_title"              # หัวป็อปอัป Wishlist (ribbon สีส้ม)
 FORGE_POPUP_CHECKED = "forge_popup_checked"          # เครื่องหมายถูกสีเขียวบนการ์ดสกิลที่เลือกแล้ว
 FORGE_RESULT_REPLACE = "forge_result_replace"        # ปุ่ม "แทนที่" ในหน้าผลลัพธ์ "สร้างสำเร็จ"
-FORGE_WISHLIST_POINT = (1458, 226)
-FORGE_CARD1_POINT = (975, 270)
-FORGE_POPUP_CLOSE_POINT = (1430, 232)
-FORGE_GO_POINT = (1088, 737)
-FORGE_BACK_POINT = (65, 45)
+FORGE_WISHLIST_POINT = (875, 136)
+FORGE_CARD1_POINT = (585, 162)
+FORGE_POPUP_CLOSE_POINT = (858, 139)
+FORGE_GO_POINT = (653, 442)
+FORGE_BACK_POINT = (39, 27)
 # หน้า Wish (สุ่ม Pet — เควส "Pet แสนพิเศษ: ได้รับ Pet 1 ตัว"):
 #   กด "ฟรี อธิษฐาน 1 ครั้ง" -> ป็อปอัป Wishlist Pet (เลือก Pet ที่ปรารถนา 2 ตัว) -> ปิดป็อปอัป -> กดฟรีอีกครั้ง -> กด "รับ" -> ออกจากหน้า Wish
 WISH_TITLE_TEMPLATE = "wish_title"                    # หัวข้อ "Wish" มุมซ้ายบน
@@ -289,8 +296,8 @@ WISHLIST_POPUP_TEMPLATE = "wishlist_popup_title"      # หัว "Wishlist Pet"
 WISH_RECEIVE_TEMPLATE = "wish_receive_btn"            # ปุ่ม "รับ" หลังสุ่มได้ Pet
 WISH_RESULT_CLAIM_TEMPLATE = "wish_result_claim"      # ปุ่ม "รับ" ในหน้าผลลัพธ์ (ใช้กับทั้ง 1 ครั้ง และ x10)
 WISH_X10_BTN_TEMPLATE = "wish_x10_btn"                # ปุ่มสีส้ม "x10 อธิษฐาน 10 ครั้ง" (เควสอธิษฐาน 10 ครั้ง)
-WISH_PET_POINTS = [(1165, 305), (770, 450)]           # การ์ด Sohee, Garm Baby ในป็อปอัป Wishlist
-WISH_POPUP_CLOSE_POINT = (200, 700)                   # แตะพื้นที่ว่างเพื่อปิดป็อปอัป Wishlist
+WISH_PET_POINTS = [(699, 183), (462, 270)]           # การ์ด Sohee, Garm Baby ในป็อปอัป Wishlist
+WISH_POPUP_CLOSE_POINT = (120, 420)                   # แตะพื้นที่ว่างเพื่อปิดป็อปอัป Wishlist
 # ปุ่มเปิดเมนู Pet -> แท็บ "อธิษฐาน" (ทางเข้า Wish จากหน้าเกม: ≡ -> Pet -> อธิษฐาน)
 MENU_OPEN_BTN_TEMPLATE = "menu_open_btn"              # ปุ่มเมนู ≡ มุมขวาบนของหน้าเกม
 MENU_PET_BTN_TEMPLATE = "menu_pet_btn"                # การ์ด "Pet" ในเมนูหลัก
@@ -303,13 +310,13 @@ PET_OVERVIEW_ACTIVE_TEMPLATE = "pet_overview_tab_active" # แท็บ "ภา�
 PET_DETAIL_UPGRADE_TEMPLATE = "pet_detail_upgrade_btn"   # ปุ่ม "อัปเกรด" ขวาบนในหน้ารายละเอียด Pet (พัฒนา)
 PET_UPGRADE_TITLE_TEMPLATE = "pet_upgrade_title"        # หัว "อัปเกรด" หน้าตัวอย่างการอัปเกรด
 PET_UPGRADE_PREVIEW_TEMPLATE = "pet_upgrade_preview_btn" # ปุ่ม "อัปเกรด" สีฟ้าในหน้าตัวอย่าง (มุมขวาล่าง)
-PET_CARD_LUNATIC_POINT = (440, 295)                      # การ์ด Lunatic ใบแรกในแท็บภาพรวม
-PET_OVERVIEW_TAB_POINT = (150, 162)                      # ปุ่มแท็บ "ภาพรวม" ฝั่งซ้าย
-LOGIN_USER_POINT = (565, 325)                    # ช่องบัญชีในหน้าล็อกอิน
-LOGIN_PASS_POINT = (565, 445)                    # ช่องรหัสผ่าน
-LOGIN_SUBMIT_POINT = (565, 605)                  # ปุ่ม "ล็อกอิน"
-LOGIN_CLOSE_POINT = (1402, 120)                  # ปุ่ม X ปิดหน้าล็อกอิน
-ACCOUNT_PANEL_CLOSE_POINT = (930, 45)            # ปุ่ม X ปิดแผงบัญชี
+PET_CARD_LUNATIC_POINT = (264, 177)                      # การ์ด Lunatic ใบแรกในแท็บภาพรวม
+PET_OVERVIEW_TAB_POINT = (90, 97)                      # ปุ่มแท็บ "ภาพรวม" ฝั่งซ้าย
+LOGIN_USER_POINT = (339, 195)                    # ช่องบัญชีในหน้าล็อกอิน
+LOGIN_PASS_POINT = (339, 267)                    # ช่องรหัสผ่าน
+LOGIN_SUBMIT_POINT = (339, 363)                  # ปุ่ม "ล็อกอิน"
+LOGIN_CLOSE_POINT = (841, 72)                  # ปุ่ม X ปิดหน้าล็อกอิน
+ACCOUNT_PANEL_CLOSE_POINT = (558, 27)            # ปุ่ม X ปิดแผงบัญชี
 
 
 class RagnarokBot:
@@ -407,7 +414,13 @@ class RagnarokBot:
 
     # ---------- helpers ----------
     def grab(self):
-        return self.device.screenshot()
+        screen = self.device.screenshot()
+        h, w = screen.shape[:2]
+        if w >= h and (w, h) != (GAME_WIDTH, GAME_HEIGHT):
+            raise ResolutionError(
+                f"????????????????????????: {w}x{h} ? ????????? MuMu ???? {GAME_WIDTH}x{GAME_HEIGHT}"
+            )
+        return screen
 
     def foreground_package(self) -> str:
         """package ของแอปที่อยู่หน้าจอตอนนี้ ('' = อ่านไม่ได้)"""
@@ -556,12 +569,14 @@ class RagnarokBot:
             return ok
         if not self._item_qty_maxed:
             mx = self._find(screen, ITEM_QUANTITY_MAX_TEMPLATE)
-            if mx is not None:
-                self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กด MAX")
-                self.tap(mx)
-                self._item_qty_maxed = True
-                self.sleep_human(0.5, 0.9)
-                return mx
+            if mx is None:
+                # ปุ่มยืนยันสีน้ำเงินสไตล์เดียวกันในหน้าอื่น (เช่น ปุ่ม "ใส่การ์ด") -> ไม่ใช่ป็อปอัปเลือกจำนวน
+                return None
+            self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กด MAX")
+            self.tap(mx)
+            self._item_qty_maxed = True
+            self.sleep_human(0.5, 0.9)
+            return mx
         self.log.info("ป็อปอัปเลือกจำนวนไอเทม -> กดยืนยัน")
         self.tap(ok)
         self._item_qty_maxed = False
@@ -709,7 +724,7 @@ class RagnarokBot:
     def _find_skill_confirm_color(self, screen):
         """หาปุ่มยืนยัน/แนะนำสีเหลืองมุมขวาล่างของเมนูสกิล (เผื่อปุ่มถูกมือสอน/ป็อปอัปบังจน template จับไม่เจอ)
         คืน (x, y) หรือ None"""
-        x1, y1, x2, y2 = 1400, 740, 1600, 900
+        x1, y1, x2, y2 = 840, 444, 960, 540
         h, w = screen.shape[:2]
         x1, y1 = max(0, x1), max(0, y1)
         x2, y2 = min(w, x2), min(h, y2)
@@ -723,9 +738,9 @@ class RagnarokBot:
         best_area = 0
         for i in range(1, num):
             bx, by, bw, bh, area = stats[i]
-            if area < 800 or area > 8000:
+            if area < 280 or area > 3200:
                 continue
-            if not (45 <= bw <= 110 and 45 <= bh <= 110):
+            if not (25 <= bw <= 66 and 25 <= bh <= 66):
                 continue
             if area > best_area:
                 best_area = area
@@ -775,8 +790,8 @@ class RagnarokBot:
     def _effect_confirm_is_enabled(screen, cx: int, cy: int) -> bool:
         """ปุ่มยืนยันในหน้าเลือกเอฟเฟกต์เป็นสีน้ำเงิน (เลือกการ์ดแล้ว) หรือสีเทา (ยังไม่ได้เลือก)"""
         h, w = screen.shape[:2]
-        x1, x2 = max(0, int(cx) - 100), min(w, int(cx) + 100)
-        y1, y2 = max(0, int(cy) - 26), min(h, int(cy) + 26)
+        x1, x2 = max(0, int(cx) - 60), min(w, int(cx) + 60)
+        y1, y2 = max(0, int(cy) - 16), min(h, int(cy) + 16)
         if x2 <= x1 or y2 <= y1:
             return False
         roi = screen[y1:y2, x1:x2].astype("float32")
@@ -867,7 +882,7 @@ class RagnarokBot:
             m = self.vision.find(screen, AUTO_BATTLE_OFF_LABEL)
             if m is not None:
                 self.log.info("กดปุ่มอัตโนมัติ (auto battle)")
-                self.tap_at(m.center[0] + 4, m.center[1] + AUTO_BUTTON_LABEL_DY, "อัตโนมัติ")
+                self.tap_at(m.center[0] + 2, m.center[1] + AUTO_BUTTON_LABEL_DY, "อัตโนมัติ")
                 self._auto_tap_ready_at = time.time() + 1.2
                 self.sleep_human(0.8, 1.4)
                 return True
@@ -984,7 +999,7 @@ class RagnarokBot:
         if tpl is None:
             return False
         h, w = screen.shape[:2]
-        x1, y1, x2, y2 = 65, 120, 390, min(h, 650)
+        x1, y1, x2, y2 = 39, 72, 234, min(h, 390)
         if x2 <= x1 or y2 <= y1:
             return False
         crop = screen[y1:y2, x1:x2]
@@ -1018,8 +1033,8 @@ class RagnarokBot:
     def _quest_detail_eye(self, screen) -> Match | None:
         """ไอคอนตาเขียวที่มุมขวาบนของแผงรายละเอียดในหน้าเควส (ไอคอนปิดการติดตามของเควสที่เลือกอยู่)"""
         h, w = screen.shape[:2]
-        dx1, dy1 = 1420, 100
-        dx2, dy2 = min(w, 1570), min(h, 230)
+        dx1, dy1 = 852, 60
+        dx2, dy2 = min(w, 942), min(h, 138)
         if dx2 <= dx1 or dy2 <= dy1 or not self.vision.exists(QUEST_TRACK_ON_TEMPLATE):
             return None
         eyes = self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(dx1, dy1, dx2, dy2))
@@ -1031,7 +1046,7 @@ class RagnarokBot:
     def _quest_list_fp(screen):
         """ภาพย่อส่วนรายการเควส (ใช้เทียบว่าสไวป์เลื่อนรายการแล้วหรือยัง/สุดหรือยัง)"""
         h = screen.shape[0]
-        roi = screen[95:min(h, 890), 260:715]
+        roi = screen[57:min(h, 534), 156:429]
         if roi.size == 0:
             return None
         gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY) if roi.ndim == 3 else roi
@@ -1043,7 +1058,7 @@ class RagnarokBot:
             return
         swipes = max(1, min(int(self._quest_guide_scrolls), 12))
         for _ in range(swipes):
-            self.device.swipe(480, 300, 480, 760, 280)
+            self.device.swipe(288, 180, 288, 456, 280)
             time.sleep(0.12)
         self._quest_guide_scrolls = 0
 
@@ -1161,7 +1176,7 @@ class RagnarokBot:
                 assigned = self._find_green_label(
                     screen,
                     QUEST_BOARD_ASSIGNED_LABEL_TEMPLATE,
-                    (250, 90, 800, min(h, 890)),
+                    (150, 54, 480, min(h, 534)),
                 )
                 if assigned is not None:
                     self.log.info("เจอ [งานมอบหมาย] ในแท็บเควส -> คลิกเลือกงานมอบหมายก่อน")
@@ -1183,10 +1198,10 @@ class RagnarokBot:
             label = self._find(screen, QUEST_HOWTO_LABEL_TEMPLATE)
             # (แท็บการเดินทาง) ไม่เลื่อนหา: ปิดเฉพาะแถว "แนวทางการเล่น" ที่มองเห็น
             if label is not None:
-                x1 = max(0, label.x + label.w - 12)
-                y1 = max(0, label.y - 24)
-                x2 = min(w, label.x + label.w + 220)
-                y2 = min(h, label.y + label.h + 24)
+                x1 = max(0, label.x + label.w - 7)
+                y1 = max(0, label.y - 14)
+                x2 = min(w, label.x + label.w + 132)
+                y2 = min(h, label.y + label.h + 14)
                 row_eyes = (
                     self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(x1, y1, x2, y2))
                     if x2 > x1 and y2 > y1
@@ -1214,11 +1229,11 @@ class RagnarokBot:
             self._quest_hud_guard_until = time.time() + 20.0
             return False
         # guide_active: หาไอคอนตาเขียวทุกแถวที่มองเห็นในลิสต์แท็บไกด์
-        eyes = self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(250, 90, 760, h))
+        eyes = self.vision.find_all(screen, QUEST_TRACK_ON_TEMPLATE, region=(150, 54, 456, h))
         if eyes:
             eye = min(eyes, key=lambda m: (m.center[1], m.center[0]))
             self.log.info("เจอเควส [ไกด์] ที่ยังเปิดติดตาม (ตาเขียว) ที่ y=%d -> เลือกแถวเพื่อปิดที่แผงรายละเอียด", eye.center[1])
-            self.tap_at(430, eye.center[1], "เลือกแถวเควส [ไกด์]")
+            self.tap_at(258, eye.center[1], "เลือกแถวเควส [ไกด์]")
             self._quest_pending_detail = True
             self._quest_guard_until = time.time() + 1.0
             self.sleep_human(0.8, 1.4)
@@ -1230,7 +1245,7 @@ class RagnarokBot:
                 self._quest_scroll_pending = True
                 self.log.info("แท็บไกด์: เลื่อนดูรายการถัดไป (ครั้งที่ %d)", self._quest_guide_scrolls)
                 if self._can_act_on_game():
-                    self.device.swipe(480, 770, 480, 300, 350)
+                    self.device.swipe(288, 462, 288, 180, 350)
                 self._quest_guard_until = time.time() + 1.2
                 self.sleep_human(0.8, 1.4)
                 return True
@@ -1444,7 +1459,8 @@ class RagnarokBot:
     def handle_photo_mode(self, screen) -> bool:
         """โหมดกล้องถ่ายรูป: กดชัตเตอร์ (รูปกล้องขวาล่าง) -> ปิดภาพตัวอย่าง (X) -> ย้อนกลับออกจากโหมดกล้อง"""
         # 1) หน้าภาพตัวอย่างหลังกดถ่าย -> ปิดด้วย X เพื่อกลับเข้าโหมดกล้อง
-        if self.vision.exists(PHOTO_PREVIEW_CLOSE):
+        #    (ต้องเพิ่งกดชัตเตอร์ในรอบนี้เท่านั้น กัน template X ไป match ปุ่มปิดของหน้าอื่นเช่น Insert Card)
+        if self._photo_taken and self.vision.exists(PHOTO_PREVIEW_CLOSE):
             m = self.vision.find(screen, PHOTO_PREVIEW_CLOSE)
             if m is not None:
                 self.log.info("โหมดกล้อง: ปิดภาพตัวอย่างหลังถ่ายรูป")
@@ -1565,9 +1581,9 @@ class RagnarokBot:
             return True
         # 0-4 ปัดขึ้นเพื่อดูรายการด้านล่าง, 5-8 ปัดลงกลับไปดูด้านบน
         if step < 5:
-            x1, y1, x2, y2 = 230, 540, 230, 270
+            x1, y1, x2, y2 = 138, 324, 138, 162
         else:
-            x1, y1, x2, y2 = 230, 270, 230, 540
+            x1, y1, x2, y2 = 138, 162, 138, 324
         self.log.info("เลื่อนหา '[งานมอบหมาย]' ที่แผงซ้าย (ครั้งที่ %d)", step + 1)
         self.device.swipe(x1, y1, x2, y2, 450)
         self._board_assignment_scroll_step = 0 if step + 1 >= 9 else step + 1
@@ -1635,7 +1651,7 @@ class RagnarokBot:
                 )
                 if not in_battle:
                     self.log.info("Brave Trials: กดปุ่มการต่อสู้ในสนาม")
-                    self.tap_at(m.center[0], m.center[1] - 28, "การต่อสู้")
+                    self.tap_at(m.center[0], m.center[1] - 17, "การต่อสู้")
                     self.sleep_human(1.0, 1.8)
                     return True
         # 3) หน้าเลือกด่าน: กดเริ่มต่อสู้ (ถ้าเข้าไม่ได้ติด ๆ เช่นเลเวลไม่พอ -> กดย้อนกลับออกมา)
@@ -2074,17 +2090,17 @@ class RagnarokBot:
             if not self._char_create_named:
                 name = self._login_target.id if self._login_target is not None else (self._load_state().get("current_id") or "Player")
                 self.log.info("หน้าสร้างตัวละคร -> ตั้งชื่อ '%s'", name)
-                self.tap_at(500, 788, "ช่องชื่อตัวละคร")
+                self.tap_at(300, 473, "ช่องชื่อตัวละคร")
                 self.sleep_human(1.0, 1.5)
                 self._clear_text()
                 self._input_text(str(name))
                 self.sleep_human(0.4, 0.7)
-                self.tap_at(1528, 850, "ตกลงชื่อ")
+                self.tap_at(917, 510, "ตกลงชื่อ")
                 self._char_create_named = True
                 self.sleep_human(1.0, 1.5)
             else:
                 self.log.info("หน้าสร้างตัวละคร -> ยืนยันการปรับแต่ง")
-                self.tap_at(1411, 807, "ยืนยันการปรับแต่ง/สร้างตัวละคร")
+                self.tap_at(847, 484, "ยืนยันการปรับแต่ง/สร้างตัวละคร")
                 self.sleep_human(1.0, 1.5)
             return True
         # 1) หน้าล็อกอิน
@@ -2168,7 +2184,7 @@ class RagnarokBot:
         crop = screen[max(0, y1):min(h, y2), max(0, x1):min(w, x2)]
         if crop.size == 0:
             return False
-        big = cv2.resize(crop, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        big = cv2.resize(crop, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
         for line in ocr_lines(big):
             if self._ocr_line_matches(line, target, min_ratio=0.80):
                 return True
@@ -2233,7 +2249,7 @@ class RagnarokBot:
             return
         tab_lines: list[tuple[str, dict]] = []
         for tab_name in tabs:
-            line = self._ocr_find_line(lines, tab_name, x_min=60, x_max=400)
+            line = self._ocr_find_line(lines, tab_name, x_min=36, x_max=240)
             if line is not None:
                 tab_lines.append((tab_name, line))
         if not tab_lines:
@@ -2255,7 +2271,7 @@ class RagnarokBot:
                 if not self._is_landscape(screen):
                     break
                 lines = ocr_lines(screen)
-                hit = self._ocr_find_line(lines, target, x_min=400)
+                hit = self._ocr_find_line(lines, target, x_min=240)
                 if hit is not None:
                     cx = int(hit["x"]) + int(hit["w"]) // 2
                     cy = int(hit["y"]) + int(hit["h"]) // 2
@@ -2364,7 +2380,17 @@ class RagnarokBot:
 
     def handle_class_choice(self, screen) -> bool:
         """เจอหน้าจอเลือกอาชีพ -> เลือกอาชีพที่ตั้งไว้ (คลาส 1 = นักธนู, คลาส 2 = นักดนตรี)"""
-        # 0) กล่อง "ยืนยันเปลี่ยนคลาส" -> กดปุ่มยืนยัน (ก่อนปุ่ม X จะถูกจัดการเป็น popup_close)
+        # 0) กล่อง "ยืนยัน" ที่ซ้อนอยู่บนหน้า title/เลือกตัวละคร/ล็อกอิน คือกล่องยืนยันออกจากระบบ ไม่ใช่ยืนยันเปลี่ยนคลาส
+        if (
+            self._find(screen, LOGOUT_CONFIRM_BTN_TEMPLATE) is not None
+            and (
+                self._find(screen, CHAR_CONTINUE_TEMPLATE) is not None
+                or self._find(screen, LOGIN_WINDOW_TEMPLATE) is not None
+                or self._find(screen, TITLE_TAP_TEMPLATE) is not None
+            )
+        ):
+            return False
+        # 0.1) กล่อง "ยืนยันเปลี่ยนคลาส" -> กดปุ่มยืนยัน (ก่อนปุ่ม X จะถูกจัดการเป็น popup_close)
         for name in CLASS_CONFIRM_TEMPLATES:
             if not self.vision.exists(name):
                 continue
@@ -2592,7 +2618,7 @@ class RagnarokBot:
             if not self._can_act_on_game():
                 continue
             self.log.info("คลิกแผงเควสซ้ายบน (%d, %d) เพื่อ auto เดินเควส", qx, qy)
-            self.device.tap(qx + random.randint(-6, 6), qy + random.randint(-4, 4))
+            self.device.tap(qx + random.randint(-4, 4), qy + random.randint(-2, 2))
 
             # 5) รอระหว่างรอบ (นับเวลาจริงด้วย deadline) + คอยเช็คเฉพาะ handler ที่จำเป็นระหว่างรอ
             #    (ปุ่มข้าม/ป็อปอัป/บทสนทนา/ปุ่มโต้ตอบ/เอฟเฟกต์/กล้อง) — ไม่เช็คกลุ่มหน้าจอเมนู/สลับบัญชี/auto ในลูปนี้
