@@ -81,6 +81,8 @@ POPUP_TEMPLATES = [
 
 # ปุ่มโต้ตอบลอย ๆ ข้างตัวละคร (เช่น "เปิดหีบสมบัติ", "Dead Branch", "พูดคุย") — ใช้ส่วนหัวโค้งซ้ายของปุ่มเป็น template
 INTERACT_TEMPLATE = "interact_pill"
+# ปุ่ม "ขัดจังหวะ" ลอยกลางจอ (เควสวันอันแสนธรรมดา - ภาคต้น: ขอบขัดจังหวะการเทมของ Raphis) — ต้องกดทันทีที่โผล่
+INTERRUPT_PROMPT_TEMPLATE = "interrupt_prompt"
 # ลูกศรสีทองกระพริบกลางจอบน (แสดงตอนบทสนทนา/คัตซีนกำลังรอให้แตะต่อ)
 DIALOGUE_TEMPLATE = "dialogue_next"
 # ตัวเลือกอาชีพในหน้าจอเลือกคลาส/ทดลองอาชีพ (เรียงตามลำดับความสำคัญ)
@@ -2351,6 +2353,18 @@ class RagnarokBot:
         self.sleep_human(0.8, 1.4)
         return True
 
+    def handle_interrupt_prompt(self, screen) -> bool:
+        """เจอปุ่ม 'ขัดจังหวะ' ลอยกลางจอ (ต้องกดให้ทันจังหวะ) -> คลิกทันที"""
+        if not self.vision.exists(INTERRUPT_PROMPT_TEMPLATE):
+            return False
+        m = self.vision.find(screen, INTERRUPT_PROMPT_TEMPLATE)
+        if m is None:
+            return False
+        self.log.info("เจอปุ่ม 'ขัดจังหวะ' กลางจอ -> กดทันที")
+        self.tap(m)
+        self.sleep_human(0.15, 0.3)
+        return True
+
     def handle_interact(self, screen) -> bool:
         """เจอปุ่มโต้ตอบลอยข้างตัวละคร (เปิดหีบ/เก็บของ/พูดคุย) -> คลิก"""
         if not self.vision.exists(INTERACT_TEMPLATE):
@@ -2416,6 +2430,7 @@ class RagnarokBot:
         """เดินเควสออโต้:
         - เจอ tap_to_skip ("แตะเพื่อข้าม" มุมขวาบน) / มือสอน (tutorial_hand*) / ป็อปอัป -> คลิกก่อนเสมอ
         - เจอลูกศรบทสนทนา/คัตซีน -> แตะข้ามมุมขวาบน
+        - เจอปุ่ม "ขัดจังหวะ" ลอยกลางจอ (interrupt_prompt) -> กดทันทีที่โผล่ (ก่อน handler อื่น)
         - เจอปุ่มโต้ตอบลอยข้างตัวละคร (interact_pill) -> คลิกเพื่อเปิดหีบ/เก็บของ/พูดคุย
         - ไม่มีอะไรต้องจัดการ -> คลิกแผงเควสซ้ายบน เพื่อให้ตัวละครวิ่งไปตามเป้าหมายเควส
         - ระหว่างรอจะแคปจอเช็คเป็นระยะ เผื่อมีมือสอน/กล่องบทสนทนา/ปุ่มข้าม/ปุ่มโต้ตอบโผล่มา
@@ -2466,6 +2481,10 @@ class RagnarokBot:
 
             # 0.4) ตัวละครตาย -> กด "กลับไปยังจุดบันทึก" เพื่อฟื้นคืนชีพที่จุดเซฟ (มาก่อนสลับบัญชี/หน้าจออื่น)
             if self.handle_death_screen(screen):
+                continue
+
+            # 0.45) ปุ่ม "ขัดจังหวะ" กลางจอ (ต้องกดให้ทันจังหวะ) -> กดทันที ก่อน handler อื่นที่ใช้เวลานาน
+            if self.handle_interrupt_prompt(screen):
                 continue
 
             # 0.5) กำลังจะสลับบัญชี (goto_login) แต่ยังอยู่ในเกม -> ออกจากระบบผ่านเมนู ≡ -> ตั้งค่า -> กลับสู่หน้าล็อกอิน (ไม่ปิด/เปิดเกม)
@@ -2607,7 +2626,8 @@ class RagnarokBot:
                 if not self._is_landscape(burst):
                     continue
                 if (
-                    self.handle_death_screen(burst)
+                    self.handle_interrupt_prompt(burst)
+                    or self.handle_death_screen(burst)
                     or self.handle_popups(burst, quick=True)
                     or self.handle_quest_guide_hud(burst)
                     or self.handle_quest_guide_tracking(burst)
