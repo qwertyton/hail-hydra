@@ -205,6 +205,11 @@ INVENTORY_OPEN_BTN_TEMPLATE = "inventory_open_btn"            # ไอคอน�
 INVENTORY_BOW_TEMPLATE = "inventory_bow_kepchi"               # ไอเทม "เคปซิโบว์" ในแท็บ Gear
 INVENTORY_EQUIP_REPLACE_TEMPLATE = "inventory_equip_replace"  # ปุ่ม "แทนที่" ในหน้ารายละเอียดไอเทม
 INVENTORY_BOW_EQUIPPED_TEMPLATE = "inventory_bow_equipped"    # ช่องอาวุธซ้ายที่สวมธนูอยู่แล้ว
+RESIST_BOW_MIN_SCORE = 0.94          # ไอคอนธนูตอนยังไม่ถูกเลือก (~0.97); ตอนเลือกแล้วขอบเหลืองทำให้เหลือ ~0.88-0.91
+RESIST_REPLACE_MIN_SCORE = 0.95      # ปุ่ม "แทนที่" ตอนป็อปอัปยังแอนิเมชันคะแนนจะต่ำ (~0.5-0.85) และกดไม่ติด
+RESIST_POPUP_SETTLE_SEC = 1.5        # หลังแตะไอคอนธนู ต้องรอให้ป็อปอัปเริ่มนิ่งก่อนกด "แทนที่"
+RESIST_BOW_RETRY_SEC = 5.0           # กันแตะไอคอนธนูซ้ำระหว่างรอป็อปอัปเปิด (จุดเดียวกันจะไปโดนเมนูอัปเกรด)
+RESIST_REPLACE_RETRY_SEC = 2.5       # กันกด "แทนที่" ซ้ำระหว่างรอเกมสวมอุปกรณ์/ปิดป็อปอัป
 INVENTORY_GEAR_TAB_POINT = (1492, 270)                        # แท็บ "Gear" ด้านขวาของกระเป๋า
 INVENTORY_OPEN_FALLBACK_POINT = (1465, 240)                   # ปุ่มกระเป๋ามุมขวาบน (ถ้าหา template ไม่เจอ)
 RESIST_SKILL_BTN_POINT = (1447, 712)                          # ปุ่มสกิลใหญ่รูปธนูมุมขวาล่าง (กดใช้สกิลเอง)
@@ -372,6 +377,8 @@ class RagnarokBot:
         self._resist_bow_ready = False
         self._resist_miss = 0
         self._resist_taps = 0
+        self._resist_bow_tap_at = 0.0
+        self._resist_replace_tap_at = 0.0
         self._first_run_checked = False
         self._stuck_fp = None
         self._stuck_since = time.time()
@@ -898,32 +905,53 @@ class RagnarokBot:
             self._resist_active = False
             self._resist_bow_ready = False
             self._resist_miss = 0
+            self._resist_bow_tap_at = 0.0
+            self._resist_replace_tap_at = 0.0
             return False
         if not self._resist_active:
             return False
 
+        now = time.time()
         # 1) อยู่ในกระเป๋า
         if inv_open:
             # 1.1) หน้ารายละเอียดไอเทม -> กดปุ่ม "แทนที่" (สวมธนู)
-            m = self._find(screen, INVENTORY_EQUIP_REPLACE_TEMPLATE)
-            if m is not None:
-                self.log.info("กระเป๋า: กด 'แทนที่' เพื่อสวมธนู")
-                self.tap(m)
-                self.sleep_human(1.0, 1.6)
-                return True
+            #      ต้องรอป็อปอัปนิ่ง (คะแนน >= 0.95) และไม่กดซ้ำระหว่างรอผล เพราะปุ่มช่วงแอนิเมชันกดไม่ติด
+            if now - self._resist_replace_tap_at >= RESIST_REPLACE_RETRY_SEC:
+                m = self.vision.find(
+                    screen, INVENTORY_EQUIP_REPLACE_TEMPLATE, threshold=RESIST_REPLACE_MIN_SCORE
+                )
+                if m is not None and now - self._resist_bow_tap_at >= RESIST_POPUP_SETTLE_SEC:
+                    self.log.info("กระเป๋า: กด 'แทนที่' เพื่อสวมธนู")
+                    self.tap(m)
+                    self._resist_replace_tap_at = time.time()
+                    self.sleep_human(1.0, 1.6)
+                    return True
             # 1.2) ช่องอาวุธซ้ายเป็นธนูแล้ว -> สวมเสร็จ ปิดกระเป๋าไปสู้
             if self._find(screen, INVENTORY_BOW_EQUIPPED_TEMPLATE) is not None:
                 self._resist_bow_ready = True
+                self._resist_bow_tap_at = 0.0
+                self._resist_replace_tap_at = 0.0
                 self.log.info("สวมธนูเรียบร้อย -> ปิดกระเป๋า")
                 self.tap_at(BACK_ARROW_POINT[0], BACK_ARROW_POINT[1], "ปิดหน้าช่องเก็บของหลังสวมธนู")
                 self.sleep_human(0.8, 1.4)
                 return True
-            # 1.3) เจอไอเทมธนูในตาราง -> แตะเปิดรายละเอียด
-            m = self._find(screen, INVENTORY_BOW_TEMPLATE)
-            if m is not None:
-                self.log.info("กระเป๋า: เจอธนู 'เคปซิโบว์' -> แตะเพื่อสวม")
-                self.tap(m)
-                self.sleep_human(0.8, 1.4)
+            # 1.3) เจอไอเทมธนูในตาราง -> แตะเปิดรายละเอียด (เฉพาะตอนยังไม่ถูกเลือก)
+            #      ห้ามแตะซ้ำระหว่างรอป็อปอัป เพราะพิกัดเดิมจะทับปุ่มในเมนูที่กำลังเปิด (เช่น "อัปเกรด")
+            if now - self._resist_bow_tap_at >= RESIST_BOW_RETRY_SEC:
+                m = self.vision.find(screen, INVENTORY_BOW_TEMPLATE, threshold=RESIST_BOW_MIN_SCORE)
+                if m is not None:
+                    self.log.info("กระเป๋า: เจอธนู 'เคปซิโบว์' -> แตะเพื่อสวม")
+                    self.tap(m)
+                    self._resist_bow_tap_at = time.time()
+                    self.sleep_human(0.8, 1.4)
+                    return True
+            # 1.35) เพิ่งแตะธนู/แทนที่ -> รอแอนิเมชันและผลลัพธ์ก่อน อย่าสลับแท็บหรือแตะซ้ำ
+            if now - self._resist_replace_tap_at < RESIST_REPLACE_RETRY_SEC:
+                return True
+            if now - self._resist_bow_tap_at < RESIST_BOW_RETRY_SEC:
+                return True
+            if self._find(screen, INVENTORY_BOW_TEMPLATE) is not None:
+                # เห็นไอเทมธนูแบบถูกเลือกอยู่ (คะแนนต่ำกว่าเกณฑ์แตะ) = ป็อปอัปยังเปิดไม่เสร็จ -> รอต่อ
                 return True
             # 1.4) ยังไม่เจอธนู (อยู่แท็บอื่น เช่น ใช้บ่อย) -> ไปแท็บ Gear
             self.log.info("กระเป๋า: สลับไปแท็บ Gear")
